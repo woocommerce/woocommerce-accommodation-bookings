@@ -18,6 +18,8 @@ jobs:
     with:
       event-name: ${{ github.event_name }}
       age-days: 0
+      # To raise the cutoff, deploy it with merge-mode: human-only. Re-evaluate
+      # open auto-merge-pending PRs under the new cutoff before restoring unattended merges.
       cvss-threshold: '5.0'
     secrets:
       token: ${{ secrets.DEPENDABOT_ALERTS_TOKEN }}
