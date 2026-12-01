@@ -67,7 +67,7 @@ jobs:
         permissions:
           contents: read
           actions: read
-        uses: woocommerce/.github/.github/workflows/plugin-test-runner.yml@f6d65039987f655477f74513a810f18b210af5f9 # shared @ 2026-11-18
+        uses: woocommerce/.github/.github/workflows/plugin-test-runner.yml@75d9ac309f32345d4560a75b8681058e479d7b63 # shared @ 2026-11-18
         with:
           wp-version: ${{ inputs.wp-version }}
           wc-version: ${{ inputs.wc-version }}
