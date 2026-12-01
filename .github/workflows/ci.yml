@@ -8,6 +8,7 @@ on:
       - reopened
       - ready_for_review
       - converted_to_draft
+      - edited
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
@@ -35,10 +36,10 @@ jobs:
         ORG_DOWNLOADS: ${{ secrets.ORG_DOWNLOADS }}
         SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
 
-    # Reserve both required check names for trunk so GitHub cannot reuse a result
-    # from another base when a pull request is retargeted.
+    # Base-branch edits start a fresh run, so a non-trunk result cannot satisfy
+    # the trunk checks after a pull request is retargeted.
     version-check:
-      name: ${{ github.base_ref == 'trunk' && 'Validate @version Tag' || 'Validate @version Tag (non-trunk)' }}
+      name: Validate @version Tag
       if: ${{ github.base_ref == 'trunk' }}
       runs-on: ubuntu-latest
       timeout-minutes: 5
@@ -50,7 +51,7 @@ jobs:
 
     # Require both shared CI and version validation when applicable.
     required:
-      name: ${{ github.base_ref == 'trunk' && 'Required checks' || 'Required checks (non-trunk)' }}
+      name: Required checks
       if: ${{ always() }}
       needs: [ci, version-check]
       runs-on: ubuntu-latest
