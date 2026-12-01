@@ -3,7 +3,7 @@ on:
   pull_request_target:
     types: [opened, synchronize, reopened, labeled, auto_merge_enabled]
   schedule:
-    - cron: '0 9 * * *'
+    - cron: '17 9,21 * * *'
 permissions:
   pull-requests: write
   contents: write
@@ -17,6 +17,9 @@ jobs:
       statuses: write
     with:
       event-name: ${{ github.event_name }}
-      age-days: 2
+      age-days: 0
+      # To raise the cutoff, deploy it with merge-mode: human-only. Re-evaluate
+      # open auto-merge-pending PRs under the new cutoff before restoring unattended merges.
+      cvss-threshold: '5.0'
     secrets:
       token: ${{ secrets.DEPENDABOT_ALERTS_TOKEN }}
