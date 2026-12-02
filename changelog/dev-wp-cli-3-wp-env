@@ -1,0 +1,3 @@
+Significance: patch
+Type: dev
+Comment: Keep development and test wp-env setup working with WP-CLI 3.
