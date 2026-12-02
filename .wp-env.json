@@ -8,8 +8,13 @@
 	],
 	"themes": [ "https://downloads.wordpress.org/theme/storefront.zip" ],
 	"mappings": {
+		"wp-content/mu-plugins/wp-cli-compatibility.php": "./node_modules/@woocommerce/extension-tooling/bin/wp-cli-compatibility.php",
 		"./wp-content/bin": "./tests/_support/docker/bin",
 		"./wp-content/woo-extension-tooling": "./node_modules/@woocommerce/extension-tooling/bin"
+	},
+	"lifecycleScripts": {
+		"afterStart": "pnpm exec woo-extension-tooling check-wp-env-plugins .wp-env.json",
+		"afterReset": "pnpm exec woo-extension-tooling check-wp-env-plugins .wp-env.json"
 	},
 	"config": {
 		"JETPACK_AUTOLOAD_DEV": true,

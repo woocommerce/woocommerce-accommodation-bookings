@@ -17,6 +17,8 @@ pnpm run test:e2e:regression --grep 'independent customers'
 
 After updating extension tooling, stop the browser test site with `pnpm run wp-env:e2e stop`, install the locked dependencies, and rerun `pnpm run test:e2e:setup` to refresh the marker mount.
 
+The wp-env browser site mounts the local fixtures and log marker automatically.
+
 Setup uses the browser test site (`.wp-env.e2e.json`, written by `bin/e2e.sh` from
 `.wp-env.test.json`, port `$WP_ENV_TESTS_PORT`, default 8889). `bin/e2e.sh` finds its port, so
 worktrees on other ports need no `WP_BASE_URL`. `bash ./bin/e2e.sh start` and `pnpm run env:test:e2e:seed`
