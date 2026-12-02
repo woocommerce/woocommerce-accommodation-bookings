@@ -16,7 +16,7 @@ jobs:
       actions: read
       contents: read
       pull-requests: write
-    uses: woocommerce/.github/.github/workflows/plugin-test-the-build.yml@12e5645b1a032fe1bee29bb387b61fa7a9817553 # shared @ 2026-11-17
+    uses: woocommerce/.github/.github/workflows/plugin-test-the-build.yml@254b0640b7f6c03c797bebd3a49075ddb43951f2 # shared @ 2026-11-17
     with:
       plugin-slug: woocommerce-accommodation-bookings
       playground-files: |
