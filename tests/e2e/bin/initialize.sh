@@ -8,7 +8,6 @@ cd "$(dirname "$0")/../../.." || exit 1
 # bin/hooks/e2e-prepare.sh downloaded (bin/link_plugins.js).
 plugin_slug="woocommerce-accommodation-bookings"
 zip_dir="wp-content/e2e-packages"
-fixtures_dir="wp-content/e2e-fixtures/e2e"
 
 # Enable pretty permalinks.
 pnpm --silent run wp-env:e2e run wordpress chmod -c ugo+w /var/www/html
@@ -41,10 +40,6 @@ for plugin in woocommerce-bookings woocommerce-bookings-availability; do
     fi
 done
 pnpm --silent run wp-env:e2e run cli wp plugin install --force --activate "./${zip_dir}/woocommerce-bookings.zip"
-pnpm --silent run wp-env:e2e run cli wp plugin activate "$plugin_slug"
-pnpm --silent run wp-env:e2e run cli wp plugin install --force --activate "./${zip_dir}/woocommerce-bookings-availability.zip"
-
-# Local regression fixtures capture mail and block external services.
-pnpm --silent run wp-env:e2e run cli mkdir -p /var/www/html/wp-content/mu-plugins
-pnpm --silent run wp-env:e2e run cli cp "/var/www/html/${fixtures_dir}/fixtures/local.php" /var/www/html/wp-content/mu-plugins/accommodation-e2e.php
-pnpm --silent run wp-env:e2e run cli cp /var/www/html/wp-content/woo-extension-tooling/e2e-log-marker.php /var/www/html/wp-content/mu-plugins/e2e-log-marker.php
+# Released Bookings versions can redirect during admin-context WP-CLI commands.
+pnpm --silent run wp-env:e2e run cli wp plugin activate "$plugin_slug" -- --context=cli
+pnpm --silent run wp-env:e2e run cli wp plugin install --force --activate "./${zip_dir}/woocommerce-bookings-availability.zip" -- --context=cli

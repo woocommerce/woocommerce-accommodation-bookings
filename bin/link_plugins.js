@@ -8,5 +8,9 @@ writeE2ESiteConfig( {
 		// The seed installs Bookings and Bookings Availability from these ZIPs.
 		config.mappings[ 'wp-content/e2e-packages' ] =
 			'./deploy/e2e-dependencies';
+		config.mappings[ 'wp-content/mu-plugins/accommodation-e2e.php' ] =
+			'./tests/e2e/fixtures/local.php';
+		config.mappings[ 'wp-content/mu-plugins/e2e-log-marker.php' ] =
+			'./node_modules/@woocommerce/extension-tooling/bin/e2e-log-marker.php';
 	},
 } );
