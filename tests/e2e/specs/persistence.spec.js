@@ -65,6 +65,7 @@ async function checkout( page, stay, mode, customerId ) {
 		).toBeVisible();
 	}
 	await fillBillingDetails( page, customer.billing, mode === 'block' );
+	await page.getByText( 'Cash on delivery', { exact: true } ).click();
 	// Capture only mail emitted by this checkout, including the replacement stay.
 	wp( 'option', 'update', 'accommodation_e2e_mail', '[]', '--format=json' );
 	const orderId = Number( await placeOrder( page, mode === 'block' ) );
@@ -305,7 +306,8 @@ test( 'confirmation approval and deferred payment preserve the reserved room', a
 			`wc_get_order(${ booking.order.id })->get_checkout_payment_url()`
 		);
 		await page.goto( pay );
-		await page.locator( '#payment_method_cheque' ).check();
+		await page.locator( 'label[for="payment_method_cheque"]' ).click();
+		await expect( page.locator( '#payment_method_cheque' ) ).toBeChecked();
 		if ( await page.locator( '#terms' ).isVisible() ) {
 			await page.locator( '#terms' ).check();
 		}

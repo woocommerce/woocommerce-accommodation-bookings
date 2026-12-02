@@ -9,6 +9,9 @@ cd "$(dirname "$0")/../../.." || exit 1
 plugin_slug="woocommerce-accommodation-bookings"
 zip_dir="wp-content/e2e-packages"
 
+# Keep the released Bookings dependency from redirecting the first admin request.
+pnpm --silent run wp-env:e2e run cli wp option update wc_bookings_show_templates_on_activation "true"
+
 # Enable pretty permalinks.
 pnpm --silent run wp-env:e2e run wordpress chmod -c ugo+w /var/www/html
 pnpm --silent run wp-env:e2e run cli wp rewrite structure '/%postname%/' --hard
@@ -40,6 +43,5 @@ for plugin in woocommerce-bookings woocommerce-bookings-availability; do
     fi
 done
 pnpm --silent run wp-env:e2e run cli wp plugin install --force --activate "./${zip_dir}/woocommerce-bookings.zip"
-# Released Bookings versions can redirect during admin-context WP-CLI commands.
-pnpm --silent run wp-env:e2e run cli wp plugin activate "$plugin_slug" -- --context=cli
-pnpm --silent run wp-env:e2e run cli wp plugin install --force --activate "./${zip_dir}/woocommerce-bookings-availability.zip" -- --context=cli
+pnpm --silent run wp-env:e2e run cli wp plugin activate "$plugin_slug"
+pnpm --silent run wp-env:e2e run cli wp plugin install --force --activate "./${zip_dir}/woocommerce-bookings-availability.zip"
