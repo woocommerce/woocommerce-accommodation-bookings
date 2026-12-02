@@ -15,6 +15,8 @@ overrides:
   "katex": "0.18.2"
   "sockjs>websocket-driver": "0.8.2"
   "faye-websocket>websocket-driver": "0.8.2"
+  "@php-wasm/node>ws": "8.23.1"
+  "@php-wasm/xdebug-bridge>ws": "8.23.1"
 
 # Let new releases age 24 hours before installing (same as the WooCommerce monorepo).
 minimumReleaseAge: 1440
