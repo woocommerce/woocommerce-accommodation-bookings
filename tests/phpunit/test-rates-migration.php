@@ -12,7 +12,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * Old override_block rates must convert without a fatal error.
  *
- * @version 1.4.0
+ * @version x.x.x
  */
 class TestAccommodationRatesMigration extends TestCase {
 

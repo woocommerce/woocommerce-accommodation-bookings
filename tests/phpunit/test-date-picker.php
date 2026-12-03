@@ -12,7 +12,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * Partially booked days must not remain fully booked.
  *
- * @version 1.3.14
+ * @version x.x.x
  */
 class TestAccommodationDatePicker extends TestCase {
 

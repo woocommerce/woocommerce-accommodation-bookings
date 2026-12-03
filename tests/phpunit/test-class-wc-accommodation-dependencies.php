@@ -12,7 +12,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * Accommodation Bookings must refuse to load on a Bookings release older than its minimum.
  *
- * @version 1.3.16
+ * @version x.x.x
  */
 class TestAccommodationDependencies extends TestCase {
 
