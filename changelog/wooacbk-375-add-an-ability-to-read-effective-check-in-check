@@ -1,0 +1,4 @@
+Significance: minor
+Type: add
+
+Add a read-only ability to retrieve an accommodation product’s effective check-in, check-out, and stay rules.
