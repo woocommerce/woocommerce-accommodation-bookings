@@ -72,10 +72,7 @@ composer test:php
 composer test:php:unit -- --filter testTimestampKeepsTheDate
 ```
 
-This suite uses PHPUnit and WP_Mock. It does not need Docker, a database, WordPress,
-WooCommerce, or a Bookings ZIP. If `vendor/bin/phpunit` is missing, run
-`composer install` first. Mocked functions and the timezone reset between cases;
-rerunning the suite needs no fixture cleanup.
+This database-free suite uses PHPUnit and Brain Monkey. Run `composer install` if `vendor/bin/phpunit` is missing. Mocked functions and the timezone reset between cases.
 
 To collect local line and branch coverage, install a PHP-compatible Xdebug driver
 and enable its coverage mode:

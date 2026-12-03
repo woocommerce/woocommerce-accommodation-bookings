@@ -15,7 +15,7 @@ The plugin header requires PHP 7.4+, WordPress 7.0+, and WooCommerce 11.2+. Chec
 | `includes/class-wc-product-accommodation-booking.php` | Accommodation product behavior on top of `WC_Product_Booking`. |
 | `includes/admin/`, `includes/integrations/` | Admin screens and integration code. |
 | `src/js/`, `src/css/` | Source assets; webpack writes generated files under `build/`. |
-| `tests/phpunit/` | Isolated PHPUnit/WP_Mock tests. |
+| `tests/phpunit/` | Database-free PHPUnit tests with Brain Monkey. |
 | `tests/isolated/` | Composer-only PHPUnit tests for the plugin’s changelog and version checks. |
 | `tests/e2e/` | Playwright specs, fixtures, and configuration. |
 | `tests/playground/` | WordPress Playground preview behind the "Test the build" pull request comment. Its README covers the local run and where to turn on in-progress features. |
@@ -61,11 +61,11 @@ composer install --working-dir=tools/php-stubs
 
 ```bash
 composer test:php            # Both suites below
-composer test:php:unit       # tests/phpunit: the WP_Mock unit suite
+composer test:php:unit       # tests/phpunit: the Brain Monkey unit suite
 composer test:php:isolated   # tests/isolated: changelog formatter round-trip, no WordPress
 ```
 
-`phpunit.xml` loads `tests/phpunit/bootstrap.php`, which boots WP_Mock, defines a stub `WC_VERSION`, and loads `WC_Accommodation_Booking`. This is an isolated suite, not a full WordPress/WooCommerce/Bookings integration environment. Use it for supported isolated cases and Playwright or manual integration checks for behavior involving Bookings products, dates, availability, cart, or orders.
+`phpunit.xml` loads `tests/phpunit/bootstrap.php`, which loads Composer dependencies and defines a stub `WC_VERSION`. Each test initializes Brain Monkey before loading the plugin code it exercises. Use the integration or browser suites for behavior that requires a real WooCommerce or Bookings runtime.
 
 These suites and the integration suite (`tests/integration/README.md`, with its own WordPress install and database) run on the host by default, and you can run the database-free unit suite in the tests site with `pnpm run test:php:env`. CI runs the integration suite (`composer test:integration`) in Cron CI and manual runs, with the latest Bookings and Product Add-Ons releases (`config.woo.integration` and `privatePlugins`).
 

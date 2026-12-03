@@ -1,9 +1,6 @@
 # Real dependency integration tests
 
-This suite is separate from the WP_Mock suite. It boots WordPress, WooCommerce,
-Bookings and Product Add-ons, then checks database values after reloading objects.
-The shared `fixtures.php` room factory can also be loaded with WP-CLI for browser
-fixtures. No live calendar, payment or other remote services are used.
+This suite boots WordPress, WooCommerce, Bookings and Product Add-ons, then checks database values after reloading objects. WP-CLI can load the shared `fixtures.php` room factory to seed browser tests. The suite uses local fixtures for calendar and payment behavior.
 
 Install locked Composer dependencies. Use PHP with mysqli, curl, Subversion,
 unzip and authenticated global `gh`; the latter downloads the licensed test
