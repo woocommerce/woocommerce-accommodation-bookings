@@ -28,8 +28,13 @@ class Accommodation_Stay_Rules_Ability_Test extends WP_UnitTestCase {
 
 		wp_set_current_user( 0 );
 		$this->assertSame( 'ability_invalid_permissions', $ability->execute( $input )->get_error_code() );
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'customer' ) ) );
+		$this->assertSame( 'ability_invalid_permissions', $ability->execute( $input )->get_error_code() );
 
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'shop_manager' ) ) );
+		$simple = new WC_Product_Simple();
+		$simple->save();
+		$this->assertSame( 'woocommerce_accommodation_product_not_found', $ability->execute( array( 'product_id' => $simple->get_id() ) )->get_error_code() );
 		update_option(
 			'woocommerce_accommodation_bookings_times_settings',
 			array(
@@ -39,8 +44,9 @@ class Accommodation_Stay_Rules_Ability_Test extends WP_UnitTestCase {
 		);
 		$this->assertSame( '10:15', $ability->execute( $input )['check_out'] );
 
-		$times = static function ( $time, $type ) {
-			return 'out' === $type ? '' : $time;
+		$empty = array( 'out' );
+		$times = static function ( $time, $type ) use ( &$empty ) {
+			return in_array( $type, $empty, true ) ? '' : $time;
 		};
 		add_filter( 'woocommerce_accommodation_booking_get_check_times', $times, 10, 2 );
 		try {
@@ -53,6 +59,9 @@ class Accommodation_Stay_Rules_Ability_Test extends WP_UnitTestCase {
 				),
 				$ability->execute( $input )
 			);
+			$empty  = array( 'in', 'out' );
+			$result = $ability->execute( $input );
+			$this->assertSame( array( '00:00', '00:00' ), array( $result['check_in'], $result['check_out'] ) );
 		} finally {
 			remove_filter( 'woocommerce_accommodation_booking_get_check_times', $times, 10 );
 		}
