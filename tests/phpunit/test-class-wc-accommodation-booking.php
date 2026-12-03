@@ -1,5 +1,8 @@
 <?php
 
+use Brain\Monkey;
+use Brain\Monkey\Filters;
+use Brain\Monkey\Functions;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -18,7 +21,8 @@ class TestWCAccommodationBooking extends TestCase {
 	 * @return void
 	 */
 	public function setUp():void {
-		\WP_Mock::setUp();
+		Monkey\setUp();
+		require_once __DIR__ . '/../../includes/class-wc-accommodation-booking.php';
 		$this->timezone = date_default_timezone_get();
 		date_default_timezone_set( 'UTC' );
 	}
@@ -31,7 +35,7 @@ class TestWCAccommodationBooking extends TestCase {
 	 */
 	public function tearDown():void {
 		date_default_timezone_set( $this->timezone );
-		\WP_Mock::tearDown();
+		Monkey\tearDown();
 	}
 
 	/**
@@ -48,13 +52,9 @@ class TestWCAccommodationBooking extends TestCase {
 	public function testFilterResourceDurationDisplayString( $product_class, $unit, $expected ) {
 		$product = \Mockery::mock( $product_class );
 		$product->shouldReceive( 'get_duration_unit' )->andReturn( $unit );
-		\WP_Mock::userFunction(
-			'__',
-			array(
-				'args'   => array( 'night', 'woocommerce-accommodation-bookings' ),
-				'return' => 'nightTranslationString',
-			)
-		);
+		Functions\expect( '__' )
+			->with( 'night', 'woocommerce-accommodation-bookings' )
+			->andReturn( 'nightTranslationString' );
 		$accommodation_booking = new \WC_Accommodation_Booking();
 		$duration_display      = $accommodation_booking->filter_resource_duration_display_string( $unit, $product );
 		$this->assertSame( $expected, $duration_display );
@@ -75,6 +75,9 @@ class TestWCAccommodationBooking extends TestCase {
 	/** @dataProvider timestampProvider */
 	public function testTimestampKeepsTheDate( $datetime, $time, $expected ) {
 		$booking = new class extends WC_Accommodation_Booking {
+			/** Bypass hook registration for the timestamp fixture. */
+			public function __construct() {}
+
 			public function timestamp( $datetime, $time ) {
 				return $this->_get_updated_timestamp_time( $datetime, $time );
 			}
@@ -115,14 +118,12 @@ class TestWCAccommodationBooking extends TestCase {
 	public function testCheckTimesUseFilteredFormats( $method, $expected ) {
 		$product = \Mockery::mock( 'WC_Product_Accommodation_Booking' );
 		$product->shouldReceive( 'get_type' )->andReturn( 'accommodation-booking' );
-		\WP_Mock::userFunction( 'wc_get_product', [ 'args' => [ 17 ], 'return' => $product ] );
-		\WP_Mock::userFunction( 'wc_date_format', [ 'return' => 'Y-m-d' ] );
-		\WP_Mock::userFunction( 'wc_time_format', [ 'return' => 'H:i' ] );
-		\WP_Mock::onFilter( 'woocommerce_bookings_date_format' )->with( 'Y-m-d' )->reply( 'd/m/Y' );
-		\WP_Mock::onFilter( 'woocommerce_bookings_time_format' )->with( ', H:i' )->reply( ' @ H:i' );
-		\WP_Mock::userFunction( 'date_i18n', [ 'return' => function ( $format, $timestamp ) {
-			return gmdate( $format, $timestamp );
-		} ] );
+		Functions\expect( 'wc_get_product' )->with( 17 )->andReturn( $product );
+		Functions\when( 'wc_date_format' )->justReturn( 'Y-m-d' );
+		Functions\when( 'wc_time_format' )->justReturn( 'H:i' );
+		Filters\expectApplied( 'woocommerce_bookings_date_format' )->with( 'Y-m-d' )->andReturn( 'd/m/Y' );
+		Filters\expectApplied( 'woocommerce_bookings_time_format' )->with( ', H:i' )->andReturn( ' @ H:i' );
+		Functions\when( 'date_i18n' )->alias( 'gmdate' );
 		$booking = (object) [
 			'product_id' => 17,
 			'start' => strtotime( '2026-12-31 14:30:00 UTC' ),
@@ -145,7 +146,7 @@ class TestWCAccommodationBooking extends TestCase {
 			$product = \Mockery::mock( 'WC_Product_Booking' );
 			$product->shouldReceive( 'get_type' )->andReturn( $product_type );
 		}
-		\WP_Mock::userFunction( 'wc_get_product', [ 'return' => $product ] );
+		Functions\when( 'wc_get_product' )->justReturn( $product );
 		$this->assertSame( 'original date', ( new WC_Accommodation_Booking() )->$method( 'original date', (object) [ 'product_id' => 17 ] ) );
 	}
 
@@ -178,15 +179,26 @@ class TestWCAccommodationBooking extends TestCase {
 		$product = \Mockery::mock( 'alias:WC_Product_Accommodation_Booking' );
 		$product->shouldReceive( 'get_check_times' )->once()->with( 'in', 17 )->andReturn( '14:30' );
 		$product->shouldReceive( 'get_check_times' )->once()->with( 'out', 17 )->andReturn( '00:00' );
-		\WP_Mock::userFunction( 'wc_get_product', [ 'args' => [ 17 ], 'return' => $product ] );
-		foreach ( [ '_booking_product_id' => 17, '_booking_start' => '20261231000000', '_booking_end' => '20270101000000' ] as $key => $value ) {
-			\WP_Mock::userFunction( 'get_post_meta', [ 'args' => [ 5, $key, true ], 'return' => $value ] );
-		}
+		Functions\expect( 'wc_get_product' )->with( 17 )->andReturn( $product );
+		$meta = array(
+			'_booking_product_id' => 17,
+			'_booking_start'      => '20261231000000',
+			'_booking_end'        => '20270101000000',
+		);
+		Functions\expect( 'get_post_meta' )
+			->with( 5, \Mockery::anyOf( ...array_keys( $meta ) ), true )
+			->andReturnUsing(
+				static function ( $id, $key ) use ( $meta ) {
+					return $meta[ $key ];
+				}
+			);
 		$updates = [];
-		\WP_Mock::userFunction( 'update_post_meta', [ 'times' => 2, 'return' => function ( $id, $key, $value ) use ( &$updates ) {
-			$this->assertSame( 5, $id );
-			$updates[ $key ] = $value;
-		} ] );
+		Functions\expect( 'update_post_meta' )->twice()->andReturnUsing(
+			function ( $id, $key, $value ) use ( &$updates ) {
+				$this->assertSame( 5, $id );
+				$updates[ $key ] = $value;
+			}
+		);
 		( new WC_Accommodation_Booking() )->update_start_end_time( 5 );
 		$this->assertSame( [ '_booking_start' => '20261231143000', '_booking_end' => '20270101000000' ], $updates );
 	}
@@ -197,15 +209,11 @@ class TestWCAccommodationBooking extends TestCase {
 		if ( null !== $all_day ) {
 			$product = \Mockery::mock( 'WC_Product_Booking' );
 			$product->shouldReceive( 'get_type' )->andReturn( $product_type );
-			\WP_Mock::userFunction(
-				'wc_get_product',
-				array(
-					'args'   => array( 17 ),
-					// Only an all-day booking needs its product.
-					'times'  => $all_day ? 1 : 0,
-					'return' => $product,
-				)
-			);
+			// Only an all-day booking needs its product.
+			Functions\expect( 'wc_get_product' )
+				->times( $all_day ? 1 : 0 )
+				->with( 17 )
+				->andReturn( $product );
 			$booking = \Mockery::mock( 'WC_Booking' );
 			$booking->shouldReceive( 'is_all_day' )->andReturn( $all_day );
 			$booking->shouldReceive( 'get_product_id' )->andReturn( 17 );
