@@ -5,12 +5,14 @@
  * @package woocommerce-accommodation-bookings
  */
 
+use Brain\Monkey;
+use Brain\Monkey\Functions;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Accommodation Bookings must refuse to load on a Bookings release older than its minimum.
  *
- * @version 1.3.16
+ * @version x.x.x
  */
 class TestAccommodationDependencies extends TestCase {
 
@@ -21,14 +23,19 @@ class TestAccommodationDependencies extends TestCase {
 	 * @return string The exception message, or an empty string when the check passes.
 	 */
 	private function check_with_bookings_version( $bookings_version ) {
-		WP_Mock::setUp();
-		WP_Mock::userFunction( 'is_multisite' )->andReturn( false );
-		WP_Mock::userFunction( 'get_option' )
-			->with( 'active_plugins', array() )
-			->andReturn( array( 'woocommerce-bookings/woocommerce-bookings.php' ) );
-		WP_Mock::userFunction( 'get_option' )
-			->with( 'wc_bookings_version' )
-			->andReturn( $bookings_version );
+		Monkey\setUp();
+		Functions\when( 'is_multisite' )->justReturn( false );
+		Functions\expect( 'get_option' )
+			->withArgs(
+				static function ( ...$args ) {
+					return array( 'active_plugins', array() ) === $args || array( 'wc_bookings_version' ) === $args;
+				}
+			)
+			->andReturnUsing(
+				static function ( $option ) use ( $bookings_version ) {
+					return 'active_plugins' === $option ? array( 'woocommerce-bookings/woocommerce-bookings.php' ) : $bookings_version;
+				}
+			);
 		require_once __DIR__ . '/../../includes/class-wc-accommodation-dependencies.php';
 
 		try {
@@ -37,7 +44,7 @@ class TestAccommodationDependencies extends TestCase {
 		} catch ( Exception $e ) {
 			return $e->getMessage();
 		} finally {
-			WP_Mock::tearDown();
+			Monkey\tearDown();
 		}
 	}
 

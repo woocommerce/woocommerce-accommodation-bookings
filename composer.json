@@ -16,12 +16,12 @@
         "woocommerce/extension-checks": "1.0.0",
         "woocommerce/woocommerce-sniffs": "1.0.1",
         "phpunit/phpunit": "^9.6",
-        "10up/wp_mock": "^1.0.1",
         "phpstan/phpstan": "^2.1",
         "szepeviktor/phpstan-wordpress": "^2.0",
         "php-stubs/woocommerce-stubs": "^11.2",
         "yoast/phpunit-polyfills": "^1.1",
-        "automattic/jetpack-changelogger": "^6.0"
+        "automattic/jetpack-changelogger": "^6.0",
+        "brain/monkey": "^2.8"
     },
     "scripts": {
         "lint:php": [

@@ -5,14 +5,14 @@
  * @package woocommerce-accommodation-bookings
  */
 
+use Brain\Monkey;
+use Brain\Monkey\Functions;
 use PHPUnit\Framework\TestCase;
-
-require_once __DIR__ . '/../../includes/class-wc-accommodation-bookings-plugin.php';
 
 /**
  * Old override_block rates must convert without a fatal error.
  *
- * @version 1.4.0
+ * @version x.x.x
  */
 class TestAccommodationRatesMigration extends TestCase {
 
@@ -24,19 +24,20 @@ class TestAccommodationRatesMigration extends TestCase {
 	private $saved = array();
 
 	/**
-	 * Set up WP_Mock and reset the saved meta.
+	 * Set up function mocks and reset the saved meta.
 	 */
 	public function setUp(): void {
 		parent::setUp();
-		WP_Mock::setUp();
+		Monkey\setUp();
+		require_once __DIR__ . '/../../includes/class-wc-accommodation-bookings-plugin.php';
 		$this->saved = array();
 	}
 
 	/**
-	 * Tear down WP_Mock and the mocked $wpdb.
+	 * Reset mocks and clear the test database object.
 	 */
 	public function tearDown(): void {
-		WP_Mock::tearDown();
+		Monkey\tearDown();
 		unset( $GLOBALS['wpdb'] );
 		parent::tearDown();
 	}
@@ -57,33 +58,19 @@ class TestAccommodationRatesMigration extends TestCase {
 		$product->shouldReceive( 'get_type' )->andReturn( 'accommodation-booking' );
 		$product->shouldReceive( 'get_id' )->andReturn( 7 );
 
-		WP_Mock::userFunction( 'get_option', array( 'return' => '1.1.2' ) );
-		WP_Mock::userFunction(
-			'absint',
-			array(
-				'return' => function ( $value ) {
-					return abs( (int) $value );
-				},
-			)
+		Functions\when( 'get_option' )->justReturn( '1.1.2' );
+		Functions\when( 'wc_get_product' )->justReturn( $product );
+		Functions\when( 'get_post_meta' )->alias(
+			static function ( $id, $key ) use ( $pricing ) {
+				return '_wc_booking_pricing' === $key ? $pricing : '50';
+			}
 		);
-		WP_Mock::userFunction( 'wc_get_product', array( 'return' => $product ) );
-		WP_Mock::userFunction(
-			'get_post_meta',
-			array(
-				'return' => function ( $id, $key ) use ( $pricing ) {
-					return '_wc_booking_pricing' === $key ? $pricing : '50';
-				},
-			)
+		Functions\when( 'update_post_meta' )->alias(
+			function ( $id, $key, $value ) {
+				$this->saved[ $id ] = $value;
+			}
 		);
-		WP_Mock::userFunction(
-			'update_post_meta',
-			array(
-				'return' => function ( $id, $key, $value ) {
-					$this->saved[ $id ] = $value;
-				},
-			)
-		);
-		WP_Mock::userFunction( 'update_option', array( 'times' => 1 ) );
+		Functions\expect( 'update_option' )->once();
 
 		$plugin          = ( new ReflectionClass( 'WC_Accommodation_Bookings_Plugin' ) )->newInstanceWithoutConstructor();
 		$plugin->version = '1.3.16';

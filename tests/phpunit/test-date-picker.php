@@ -5,12 +5,14 @@
  * @package woocommerce-accommodation-bookings
  */
 
+use Brain\Monkey;
+use Brain\Monkey\Functions;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Partially booked days must not remain fully booked.
  *
- * @version 1.3.14
+ * @version x.x.x
  */
 class TestAccommodationDatePicker extends TestCase {
 
@@ -21,10 +23,7 @@ class TestAccommodationDatePicker extends TestCase {
 	 * @preserveGlobalState disabled
 	 */
 	public function test_cleanup_preserves_other_dates_and_resources() {
-		WP_Mock::setUp();
-		if ( ! defined( 'ABSPATH' ) ) {
-			define( 'ABSPATH', __DIR__ . '/' );
-		}
+		Monkey\setUp();
 		if ( ! defined( 'WC_BOOKINGS_VERSION' ) ) {
 			define( 'WC_BOOKINGS_VERSION', '3.4.0' );
 		}
@@ -51,13 +50,10 @@ class TestAccommodationDatePicker extends TestCase {
 		}
 		$store = Mockery::mock( 'alias:WC_Booking_Data_Store' );
 		$store->shouldReceive( 'get_all_existing_bookings' )->andReturn( $bookings );
-		WP_Mock::userFunction(
-			'wc_bookings_get_time_slots',
-			array(
-				'return' => static function ( $product, $blocks, $intervals, $resource_id, $from ) {
-					return array( $from => array( 'available' => 33 === $resource_id ? 0 : 1 ) );
-				},
-			)
+		Functions\when( 'wc_bookings_get_time_slots' )->alias(
+			static function ( $product, $blocks, $intervals, $resource_id, $from ) {
+				return array( $from => array( 'available' => 33 === $resource_id ? 0 : 1 ) );
+			}
 		);
 
 		$days = array(
@@ -105,7 +101,7 @@ class TestAccommodationDatePicker extends TestCase {
 			$this->assertSame( array( '2030-1-1' => array( 33 => 1 ) ), $result['fully_booked_start_days'] );
 			$this->assertSame( array( '2030-1-3' => array( 33 => 1 ) ), $result['fully_booked_end_days'] );
 		} finally {
-			WP_Mock::tearDown();
+			Monkey\tearDown();
 		}
 	}
 }
