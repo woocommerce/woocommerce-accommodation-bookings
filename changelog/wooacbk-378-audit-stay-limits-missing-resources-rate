@@ -1,0 +1,4 @@
+Significance: minor
+Type: add
+
+Add a read-only WP-CLI audit for accommodation stay limits, resources, rates, and arrival and departure times.
