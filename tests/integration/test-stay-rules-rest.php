@@ -147,7 +147,26 @@ class Accommodation_Stay_Rules_REST_Test extends WP_UnitTestCase {
 			);
 			$this->assertSame( 400, $this->request( 'POST', '/wc/v3/settings/accommodation-bookings/batch', $batch )->get_status() );
 			$this->assertSame( '15:30', get_option( $option )['check_in'] );
+			$slots = $this->request(
+				'GET',
+				'/wc-bookings/v1/products/slots',
+				array(
+					'product_ids' => (string) $inheriting->get_id(),
+					'min_date'    => gmdate( 'Y-m-d', strtotime( '+30 days' ) ),
+					'max_date'    => gmdate( 'Y-m-d', strtotime( '+37 days' ) ),
+				)
+			);
+			$this->assertSame( 200, $slots->get_status() );
+			$registered  = WC_Bookings_Cache::get( 'booking_slots_transient_keys' );
+			$legacy_keys = preg_grep( '/^booking_slots_/', $registered[ $inheriting->get_id() ] ?? array() );
+			$this->assertCount( 1, $legacy_keys );
+			$cached_slots = reset( $legacy_keys );
+			$slot_data    = WC_Bookings_Cache::get( $cached_slots );
+			$this->assertIsArray( $slot_data );
+			$this->assertSame( 200, $this->request( 'PUT', $setting, array( 'value' => '15:30' ) )->get_status() );
+			$this->assertSame( $slot_data, WC_Bookings_Cache::get( $cached_slots ) );
 			$this->assertSame( 200, $this->request( 'PUT', $setting, array( 'value' => '16:00' ) )->get_status() );
+			$this->assertFalse( WC_Bookings_Cache::get( $cached_slots ) );
 			$updated = $this->request( 'GET', $inherited_route, array( 'context' => 'edit' ) )->get_data()['accommodation_stay_rules'];
 			$this->assertSame( '16:00', $updated['check_in'] );
 			$local = $this->request( 'GET', $override_route, array( 'context' => 'edit' ) )->get_data()['accommodation_stay_rules'];

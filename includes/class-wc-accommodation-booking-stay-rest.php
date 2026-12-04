@@ -136,16 +136,16 @@ class WC_Accommodation_Booking_Stay_REST {
 	 */
 	public static function validate_settings( $response, $handler, $request ) {
 		if ( null !== $response || ! in_array( $request->get_method(), array( 'POST', 'PUT', 'PATCH' ), true )
-			|| ! preg_match( '#^/wc/v\d+/settings(?:/([\w-]+))?/(check_in|check_out|batch)$#iD', $request->get_route(), $match )
+			|| ! preg_match( '#^/wc/v\d+/settings(?:/[\w-]+)?/([\w-]+)$#iD', $request->get_route(), $match )
 			|| ! wc_rest_check_manager_permissions( 'settings', 'edit' ) ) {
 			return $response;
 		}
 
-		$group   = $match[1];
-		$id      = strtolower( $match[2] );
-		$updates = 'batch' === $id ? $request['update'] : array(
+		$is_batch = 'batch' === strtolower( $match[1] );
+		$group    = $is_batch ? ( $request->get_url_params()['group_id'] ?? null ) : $request['group_id'];
+		$updates  = $is_batch ? $request['update'] : array(
 			array(
-				'id'    => $id,
+				'id'    => $request['id'],
 				'value' => $request['value'],
 			),
 		);
@@ -176,8 +176,8 @@ class WC_Accommodation_Booking_Stay_REST {
 	 * @return mixed
 	 */
 	public static function cache_product_response( $enabled, $controller, $request ) {
-		$id = absint( $request->get_url_params()['id'] ?? 0 );
-		if ( true !== $enabled || ! $id || ! $controller instanceof WC_REST_Products_V2_Controller ) {
+		$id = (int) $request['id'];
+		if ( true !== $enabled || $id < 1 || ! isset( $request->get_url_params()['id'] ) || ! $controller instanceof WC_REST_Products_V2_Controller ) {
 			return $enabled;
 		}
 		return 'accommodation-booking' !== WC_Product_Factory::get_product_type( $id );
@@ -192,8 +192,8 @@ class WC_Accommodation_Booking_Stay_REST {
 	 * @return array<string,mixed>|null
 	 */
 	public static function get_product_rules( $data, $field, $request ) {
-		$id = absint( $request->get_url_params()['id'] ?? 0 );
-		if ( ! $id || ! preg_match( '#^/wc/v\d+/products/\d+$#iD', $request->get_route() )
+		$id = (int) ( $data['id'] ?? $request['id'] );
+		if ( $id < 1 || ! preg_match( '#^/wc/v\d+/products/\d+$#iD', $request->get_route() )
 			|| 'accommodation-booking' !== WC_Product_Factory::get_product_type( $id ) || ! current_user_can( 'edit_post', $id ) ) {
 			return null;
 		}

@@ -124,6 +124,9 @@ class WC_Accommodation_Bookings_Plugin {
 
 		add_action( 'plugins_loaded', array( $this, 'includes' ), 20 );
 		add_action( 'rest_api_init', array( $this, 'register_stay_rules_rest' ) );
+		foreach ( array( 'add', 'update', 'delete' ) as $action ) {
+			add_action( $action . '_option_woocommerce_accommodation_bookings_times_settings', array( $this, 'refresh_booking_slots' ), 10, 0 );
+		}
 		add_action( 'wp_abilities_api_init', array( $this, 'register_stay_rules_ability' ) );
 		add_filter( 'plugin_row_meta', array( $this, 'plugin_row_meta' ), 10, 2 );
 		add_action( 'wp_enqueue_scripts', array( $this, 'frontend_assets' ) );
@@ -153,6 +156,20 @@ class WC_Accommodation_Bookings_Plugin {
 	public function register_stay_rules_rest() {
 		require_once WC_ACCOMMODATION_BOOKINGS_INCLUDES_PATH . 'class-wc-accommodation-booking-stay-rest.php';
 		WC_Accommodation_Booking_Stay_REST::register();
+	}
+
+	/**
+	 * Invalidate registered Bookings slot responses after a store time changes.
+	 *
+	 * @internal
+	 * @since x.x.x
+	 * @return void
+	 */
+	public function refresh_booking_slots() {
+		// The slot invalidation API exists in the minimum supported Bookings version.
+		if ( class_exists( 'WC_Bookings_Cache' ) ) {
+			WC_Bookings_Cache::delete_booking_slots_transient();
+		}
 	}
 
 	/**
