@@ -182,23 +182,14 @@ class WC_Accommodation_Bookings_Plugin {
 					$product_id = is_array( $input ) ? ( $input['product_id'] ?? null ) : null;
 					return is_numeric( $product_id ) && $product_id > 0 && current_user_can( 'edit_post', (int) $product_id );
 				},
-				'execute_callback'    => static function ( $input ) {
+				'execute_callback'    => static function ( $input ) use ( $properties ) {
 					$product_id = (int) $input['product_id'];
 					$product    = wc_get_product( $product_id );
 					if ( ! $product instanceof WC_Product_Accommodation_Booking ) {
 						return new WP_Error( 'woocommerce_accommodation_product_not_found', __( 'Accommodation product not found.', 'woocommerce-accommodation-bookings' ), array( 'status' => 404 ) );
 					}
 
-					$check_in  = WC_Product_Accommodation_Booking::get_check_times( 'in', $product_id );
-					$check_out = WC_Product_Accommodation_Booking::get_check_times( 'out', $product_id );
-					// Match the booking form and availability calculation when no time is configured.
-					$check_in = is_string( $check_in ) && '' !== $check_in ? $check_in : '00:00';
-					return array(
-						'check_in'   => $check_in,
-						'check_out'  => is_string( $check_out ) && '' !== $check_out ? $check_out : $check_in,
-						'min_nights' => (int) $product->get_min_duration(),
-						'max_nights' => (int) $product->get_max_duration(),
-					);
+					return array_intersect_key( $product->get_effective_stay_rules(), $properties );
 				},
 				'meta'                => array(
 					'show_in_rest' => true,
@@ -335,6 +326,10 @@ class WC_Accommodation_Bookings_Plugin {
 		}
 
 		include WC_ACCOMMODATION_BOOKINGS_INCLUDES_PATH . 'admin/class-wc-accommodation-booking-rest-and-admin.php';
+		if ( defined( 'WP_CLI' ) && WP_CLI ) {
+			require_once WC_ACCOMMODATION_BOOKINGS_INCLUDES_PATH . 'class-wc-accommodation-bookings-cli.php';
+			WC_Accommodation_Bookings_CLI::register();
+		}
 	}
 
 	/**

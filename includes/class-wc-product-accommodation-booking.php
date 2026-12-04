@@ -10,7 +10,7 @@ if ( ! class_exists( 'WC_Product_Accommodation_Booking' ) && class_exists( 'WC_P
 	 * Mostly inherited from WC_Product_Booking (code reuse!) but overrides a few methods
 	 *
 	 * @class   WC_Product_Accommodation_Booking
-	 * @version 1.3.17
+	 * @version x.x.x
 	 */
 	class WC_Product_Accommodation_Booking extends WC_Product_Booking {
 
@@ -496,6 +496,29 @@ if ( ! class_exists( 'WC_Product_Accommodation_Booking' ) && class_exists( 'WC_P
 			}
 
 			return $check_time;
+		}
+
+		/**
+		 * Read effective times and stay limits for this product.
+		 *
+		 * @internal
+		 * @since x.x.x
+		 * @return array{check_in: string, check_out: string, min_nights: int, max_nights: int, check_in_source: string, check_out_source: string}
+		 */
+		public function get_effective_stay_rules() {
+			$check_in      = self::get_check_times( 'in', $this->get_id() );
+			$check_out     = self::get_check_times( 'out', $this->get_id() );
+			$has_check_in  = is_string( $check_in ) && '' !== $check_in;
+			$has_check_out = is_string( $check_out ) && '' !== $check_out;
+			$check_in      = $has_check_in ? $check_in : '00:00';
+			return array(
+				'check_in'         => $check_in,
+				'check_out'        => $has_check_out ? $check_out : $check_in,
+				'min_nights'       => (int) $this->get_min_duration(),
+				'max_nights'       => (int) $this->get_max_duration(),
+				'check_in_source'  => $has_check_in ? 'store_time_with_product_filter' : 'start_of_day_fallback',
+				'check_out_source' => $has_check_out ? 'store_time_with_product_filter' : 'check_in_fallback',
+			);
 		}
 
 		/**
