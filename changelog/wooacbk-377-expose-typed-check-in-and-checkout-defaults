@@ -1,0 +1,4 @@
+Significance: minor
+Type: add
+
+Expose check-in and check-out defaults and effective accommodation stay rules through the WooCommerce REST API.

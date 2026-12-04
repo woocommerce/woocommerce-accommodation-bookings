@@ -245,9 +245,11 @@ if ( ! class_exists( 'WC_Product_Accommodation_Booking' ) && class_exists( 'WC_P
 
 			// Equivalent v2/v3 selections share a cache; empty selections also need their own key.
 			// The plugin version keeps slots cached by an earlier release, whose calculation may have changed, out of use.
+			// The store times also distinguish slots cached before a settings change.
 			$blocks          = $this->normalize_blocks_array( $blocks );
 			$product_id      = $bookable_product->get_id();
-			$transient_name  = 'book_ts_' . md5( http_build_query( array( $product_id, $resource_id, $from, $to, wp_json_encode( array_keys( $blocks ) ), WC_ACCOMMODATION_BOOKINGS_VERSION ) ) );
+			$store_times     = array( self::get_store_check_time( 'in' ), self::get_store_check_time( 'out' ) );
+			$transient_name  = 'book_ts_' . md5( http_build_query( array( $product_id, $resource_id, $from, $to, wp_json_encode( array_keys( $blocks ) ), WC_ACCOMMODATION_BOOKINGS_VERSION, $store_times ) ) );
 			$product_cache   = class_exists( 'WC_Bookings_Cache' ) && method_exists( 'WC_Bookings_Cache', 'get_product_cache' ) && method_exists( 'WC_Bookings_Cache', 'set_product_cache' );
 			$available_slots = $product_cache ? WC_Bookings_Cache::get_product_cache( $transient_name, $product_id ) : get_transient( $transient_name );
 
@@ -465,17 +467,7 @@ if ( ! class_exists( 'WC_Product_Accommodation_Booking' ) && class_exists( 'WC_P
 		 *                           An empty string, false or null from the filter means no time.
 		 */
 		public static function get_check_times( $type, $product_id = 0 ) {
-			$option     = get_option( 'woocommerce_accommodation_bookings_times_settings' );
-			$check_time = '';
-
-			switch ( $type ) {
-				case 'in':
-					$check_time = $option['check_in'] ?? '14:00';
-					break;
-				case 'out':
-					$check_time = $option['check_out'] ?? '14:00';
-					break;
-			}
+			$check_time = self::get_store_check_time( $type );
 
 			/**
 			 * Filter the check-in/out times for a specific product.
@@ -496,6 +488,19 @@ if ( ! class_exists( 'WC_Product_Accommodation_Booking' ) && class_exists( 'WC_P
 			}
 
 			return $check_time;
+		}
+
+		/**
+		 * Read a check time before applying product filters.
+		 *
+		 * @internal
+		 * @since x.x.x
+		 * @param string $type Time type, in or out.
+		 * @return mixed Stored value or the Bookings default.
+		 */
+		public static function get_store_check_time( $type ) {
+			$option = get_option( 'woocommerce_accommodation_bookings_times_settings' );
+			return in_array( $type, array( 'in', 'out' ), true ) ? ( $option[ 'check_' . $type ] ?? '14:00' ) : '';
 		}
 
 		/**
