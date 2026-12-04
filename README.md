@@ -88,6 +88,18 @@ An absent or disabled driver produces PHPUnit's coverage-driver warning.
 entry point. Tests, mocks, dependencies and generated files are outside its source
 scope. Coverage is optional and does not change the normal test command.
 
+## Read stay rules through WP-CLI
+
+Run the WooCommerce product command as a user who can edit the accommodation product.
+
+```bash
+wp wc product get "$product_id" --fields=accommodation_stay_rules --format=json --user="$operator"
+```
+
+The field reports effective check-in and check-out, their sources, night limits, rates, and resources. A fixed time supplied by the existing product filter keeps its value when the store default changes. The product field is read-only.
+
+WooCommerce 11.3 does not register `wp wc setting`. Use the authenticated WooCommerce REST API to read or update store defaults at `/wc/v3/settings/accommodation-bookings/check_in` and `/wc/v3/settings/accommodation-bookings/check_out`. Send a `value` such as `"16:00"` in a `PUT` request, then rerun the product command to verify the effective time. WP-CLI uses `--context` for its own bootstrap. The product command above works with its default REST context.
+
 ## Deployment
 
 Run `Start Release` to prepare the release and `Publish release` to ship it.
