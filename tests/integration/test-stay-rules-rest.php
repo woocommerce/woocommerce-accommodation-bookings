@@ -12,6 +12,28 @@
  */
 class Accommodation_Stay_Rules_REST_Test extends WP_UnitTestCase {
 
+	/**
+	 * REST server to restore after this test.
+	 *
+	 * @var WP_REST_Server|null
+	 */
+	private $previous_rest_server;
+
+	/** Use a fresh REST server so registration runs within this test's hook state. */
+	public function set_up() {
+		parent::set_up();
+		global $wp_rest_server;
+		$this->previous_rest_server = $wp_rest_server;
+		$wp_rest_server             = null; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Isolate REST registration for the test.
+	}
+
+	/** Restore the server that other integration tests started. */
+	public function tear_down() {
+		global $wp_rest_server;
+		$wp_rest_server = $this->previous_rest_server; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Restore the test suite's previous server.
+		parent::tear_down();
+	}
+
 	/** Read and update existing settings through native WooCommerce routes. */
 	public function test_default_changes_preserve_product_overrides() {
 		$option = 'woocommerce_accommodation_bookings_times_settings';
@@ -20,7 +42,9 @@ class Accommodation_Stay_Rules_REST_Test extends WP_UnitTestCase {
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'customer' ) ) );
 		$this->assertSame( 403, $this->request( 'PUT', $setting, array( 'value' => '16:00' ) )->get_status() );
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'shop_manager' ) ) );
-		$this->assertSame( '14:00', $this->request( 'GET', $setting )->get_data()['value'] );
+		$default = $this->request( 'GET', $setting );
+		$this->assertSame( 200, $default->get_status() );
+		$this->assertSame( '14:00', $default->get_data()['value'] );
 		$this->assertSame( 200, $this->request( 'PUT', $setting, array( 'value' => '15:30' ) )->get_status() );
 		$invalid_batch = array(
 			'update' => array(
