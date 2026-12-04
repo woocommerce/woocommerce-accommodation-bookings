@@ -123,6 +123,7 @@ class WC_Accommodation_Bookings_Plugin {
 		}
 
 		add_action( 'plugins_loaded', array( $this, 'includes' ), 20 );
+		add_action( 'rest_api_init', array( $this, 'register_stay_rules_rest' ) );
 		add_action( 'wp_abilities_api_init', array( $this, 'register_stay_rules_ability' ) );
 		add_filter( 'plugin_row_meta', array( $this, 'plugin_row_meta' ), 10, 2 );
 		add_action( 'wp_enqueue_scripts', array( $this, 'frontend_assets' ) );
@@ -140,6 +141,18 @@ class WC_Accommodation_Bookings_Plugin {
 		}
 
 		add_action( 'shutdown', array( $this, 'install' ) );
+	}
+
+	/**
+	 * Expose accommodation settings through the WooCommerce REST API.
+	 *
+	 * @internal
+	 * @since x.x.x
+	 * @return void
+	 */
+	public function register_stay_rules_rest() {
+		require_once WC_ACCOMMODATION_BOOKINGS_INCLUDES_PATH . 'class-wc-accommodation-booking-stay-rest.php';
+		WC_Accommodation_Booking_Stay_REST::register();
 	}
 
 	/**

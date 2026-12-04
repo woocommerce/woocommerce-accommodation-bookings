@@ -465,17 +465,7 @@ if ( ! class_exists( 'WC_Product_Accommodation_Booking' ) && class_exists( 'WC_P
 		 *                           An empty string, false or null from the filter means no time.
 		 */
 		public static function get_check_times( $type, $product_id = 0 ) {
-			$option     = get_option( 'woocommerce_accommodation_bookings_times_settings' );
-			$check_time = '';
-
-			switch ( $type ) {
-				case 'in':
-					$check_time = $option['check_in'] ?? '14:00';
-					break;
-				case 'out':
-					$check_time = $option['check_out'] ?? '14:00';
-					break;
-			}
+			$check_time = self::get_store_check_time( $type );
 
 			/**
 			 * Filter the check-in/out times for a specific product.
@@ -496,6 +486,19 @@ if ( ! class_exists( 'WC_Product_Accommodation_Booking' ) && class_exists( 'WC_P
 			}
 
 			return $check_time;
+		}
+
+		/**
+		 * Read a check time before applying product filters.
+		 *
+		 * @internal
+		 * @since x.x.x
+		 * @param string $type Time type, in or out.
+		 * @return mixed Stored value or the Bookings default.
+		 */
+		public static function get_store_check_time( $type ) {
+			$option = get_option( 'woocommerce_accommodation_bookings_times_settings' );
+			return in_array( $type, array( 'in', 'out' ), true ) ? ( $option[ 'check_' . $type ] ?? '14:00' ) : '';
 		}
 
 		/**
