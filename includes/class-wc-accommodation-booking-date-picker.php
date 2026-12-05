@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Hooks into the Bookings Date Picker so we can customize it a bit.
  *
  * @class   WC_Accommodation_Booking_Date_Picker
- * @version 1.3.16
+ * @version x.x.x
  */
 class WC_Accommodation_Booking_Date_Picker {
 
@@ -145,25 +145,61 @@ class WC_Accommodation_Booking_Date_Picker {
 	/**
 	 * Update the fully booked, fully booked start day, and fully booked end day accommodation bookings,
 	 *
-	 * @param array                            $booked_data_array Array of booked days.
+	 * @param mixed                            $booked_data_array Filtered booked days.
 	 * @param WC_Product_Accommodation_Booking $product           Product.
+	 * @return mixed
 	 */
 	public function update_fully_booked_dates( $booked_data_array, $product ) {
 		// This function makes sense only for duration type: night.
-		if ( 'night' !== $product->get_duration_unit() ) {
+		if ( ! is_array( $booked_data_array ) || 'night' !== $product->get_duration_unit() ) {
 			return $booked_data_array;
 		}
 
-		// Start and the end dates of all bookings.
-		$check_in_out_times = $this->get_check_in_and_out_times( $product );
+		// Only these date entries can change below.
+		$reported_days = array();
+		$day_types     = array( 'fully_booked_days', 'fully_booked_start_days', 'partially_booked_days' );
+		foreach ( $day_types as $day_type ) {
+			$days = $booked_data_array[ $day_type ] ?? array();
+			if ( ! is_array( $days ) ) {
+				continue;
+			}
+			foreach ( array_keys( $days ) as $day ) {
+				$timestamp = strtotime( $day . ' midnight' );
+				if ( false !== $timestamp && date( 'Y-n-j', $timestamp ) === $day ) {
+					$reported_days[] = $timestamp;
+				}
+			}
+		}
+
+		if ( empty( $reported_days ) ) {
+			return $booked_data_array;
+		}
+
+		// Use whole-day bounds so the booking lookup can reuse its cached results.
+		$check_in_out_times = $this->get_check_in_and_out_times( $product, min( $reported_days ), strtotime( '+1 day', max( $reported_days ) ) );
 		$res_auto_assign    = $product->is_resource_assignment_type( 'automatic' );
 
 		// Go through each checkin and checkout days and mark them as fully booked.
 		$made_partially = array();
+		$availability   = array();
 		foreach ( array( 'in', 'out' ) as $which ) {
 			foreach ( $check_in_out_times[ $which ] as $resource_id => $times ) {
 				foreach ( $times as $time ) {
 					$day = date( 'Y-n-j', $time );
+
+					// An availability check cannot change an unreported day or resource.
+					$reported = false;
+					foreach ( $day_types as $day_type ) {
+						$days      = $booked_data_array[ $day_type ] ?? null;
+						$resources = is_array( $days ) ? ( $days[ $day ] ?? null ) : null;
+						if ( is_array( $resources ) && isset( $resources[ $resource_id ] ) ) {
+							$reported = true;
+							break;
+						}
+					}
+					if ( ! $reported ) {
+						continue;
+					}
 
 					$check_in_time = WC_Product_Accommodation_Booking::get_check_times( 'in', $product->get_id() );
 					$check_in_time = empty( $check_in_time ) ? 'midnight' : $check_in_time;
@@ -175,7 +211,11 @@ class WC_Accommodation_Booking_Date_Picker {
 					$check = date( 'F j, Y, g:i a', $check_time );
 					// Check available blocks for resource. If some are available that means that the day is not fully booked.
 					$resource_id_to_use = $res_auto_assign ? 0 : $resource_id;
-					$available_on_time  = $this->get_product_resource_available_blocks_on_time( $product, $resource_id_to_use, $check_time );
+					$availability_key   = $resource_id_to_use . ':' . $check_time;
+					if ( ! array_key_exists( $availability_key, $availability ) ) {
+						$availability[ $availability_key ] = $this->get_product_resource_available_blocks_on_time( $product, $resource_id_to_use, $check_time );
+					}
+					$available_on_time = $availability[ $availability_key ];
 					if ( 0 === $available_on_time ) {
 						$booked_data_array = $this->prepare_fully_booked_start_and_end_days( $booked_data_array, $resource_id, $day, $which );
 					} else {
@@ -220,10 +260,12 @@ class WC_Accommodation_Booking_Date_Picker {
 	/**
 	 * Calculates array that contains the start and the end time of all bookings for given product.
 	 *
-	 * @param \WC_Product_Booking $product Product.
+	 * @param \WC_Product_Booking $product  Product.
+	 * @param int                 $min_date Start of the date range.
+	 * @param int                 $max_date End of the date range.
 	 * @return array{in: array<int, int[]>, out: array<int, int[]>} Booking start (in) and end (out) timestamps, keyed by resource ID.
 	 */
-	private function get_check_in_and_out_times( $product ) {
+	private function get_check_in_and_out_times( $product, $min_date = 0, $max_date = 0 ) {
 
 		$check_in_out_times = array(
 			'in'  => array(),
@@ -235,7 +277,7 @@ class WC_Accommodation_Booking_Date_Picker {
 		if ( version_compare( WC_BOOKINGS_VERSION, '1.15.0', '<' ) ) {
 			$existing_bookings = WC_Bookings_Controller::get_all_existing_bookings( $product );
 		} else {
-			$existing_bookings = WC_Booking_Data_Store::get_all_existing_bookings( $product );
+			$existing_bookings = WC_Booking_Data_Store::get_all_existing_bookings( $product, $min_date, $max_date );
 		}
 
 		foreach ( $existing_bookings as $booking ) {

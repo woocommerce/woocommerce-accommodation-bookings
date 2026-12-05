@@ -241,18 +241,6 @@ parameters:
 			path: includes/class-wc-accommodation-booking-date-picker.php
 
 		-
-			message: '#^Method WC_Accommodation_Booking_Date_Picker\:\:update_fully_booked_dates\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: includes/class-wc-accommodation-booking-date-picker.php
-
-		-
-			message: '#^Method WC_Accommodation_Booking_Date_Picker\:\:update_fully_booked_dates\(\) has parameter \$booked_data_array with no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: includes/class-wc-accommodation-booking-date-picker.php
-
-		-
 			message: '#^Parameter \#1 \$post of function get_the_title expects int\|WP_Post, int\|string\|false given\.$#'
 			identifier: argument.type
 			count: 1
