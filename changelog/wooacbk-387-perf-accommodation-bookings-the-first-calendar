@@ -1,0 +1,4 @@
+Significance: patch
+Type: fix
+
+Skip unnecessary availability checks when building the accommodation calendar.
