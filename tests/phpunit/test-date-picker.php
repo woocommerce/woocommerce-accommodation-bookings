@@ -49,7 +49,10 @@ class TestAccommodationDatePicker extends TestCase {
 			$bookings[] = $booking;
 		}
 		$store = Mockery::mock( 'alias:WC_Booking_Data_Store' );
-		$store->shouldReceive( 'get_all_existing_bookings' )->andReturn( $bookings );
+		$store->shouldReceive( 'get_all_existing_bookings' )
+			->once()
+			->with( $product, strtotime( '2029-12-31' ), strtotime( '2030-1-7' ) )
+			->andReturn( $bookings );
 		Functions\when( 'wc_bookings_get_time_slots' )->alias(
 			static function ( $product, $blocks, $intervals, $resource_id, $from ) {
 				return array( $from => array( 'available' => 33 === $resource_id ? 0 : 1 ) );
@@ -57,7 +60,12 @@ class TestAccommodationDatePicker extends TestCase {
 		);
 
 		$days = array(
-			'fully_booked_days' => array(
+			'partially_booked_days'   => array( '2029-12-31' => array( 22 => 1 ) ),
+			'fully_booked_start_days' => array(
+				'2030-1-6' => array( 11 => 1 ),
+				'tomorrow' => array( 22 => 1 ),
+			),
+			'fully_booked_days'       => array(
 				'2030-1-1' => array(
 					11 => 1,
 					22 => 1,
@@ -79,7 +87,16 @@ class TestAccommodationDatePicker extends TestCase {
 			),
 		);
 		try {
-			$result = ( new WC_Accommodation_Booking_Date_Picker() )->update_fully_booked_dates( $days, $product );
+			$picker      = new WC_Accommodation_Booking_Date_Picker();
+			$no_bookings = array(
+				'fully_booked_days'       => array(),
+				'fully_booked_start_days' => false,
+				'unavailable_days'        => array( '2030-2-1' => array( 11 => 1 ) ),
+			);
+			$this->assertFalse( $picker->update_fully_booked_dates( false, $product ) );
+			$this->assertSame( $no_bookings, $picker->update_fully_booked_dates( $no_bookings, $product ) );
+
+			$result = $picker->update_fully_booked_dates( $days, $product );
 			$this->assertSame(
 				array(
 					'2030-1-1' => array( 22 => 1 ),
@@ -91,14 +108,22 @@ class TestAccommodationDatePicker extends TestCase {
 			);
 			$this->assertSame(
 				array(
-					'2030-1-1' => array( 11 => 1 ),
-					'2030-1-3' => array( 22 => 1 ),
-					'2030-1-2' => array( 11 => 1 ),
-					'2030-1-4' => array( 22 => 1 ),
+					'2029-12-31' => array( 22 => 1 ),
+					'2030-1-1'   => array( 11 => 1 ),
+					'2030-1-3'   => array( 22 => 1 ),
+					'2030-1-2'   => array( 11 => 1 ),
+					'2030-1-4'   => array( 22 => 1 ),
 				),
 				$result['partially_booked_days']
 			);
-			$this->assertSame( array( '2030-1-1' => array( 33 => 1 ) ), $result['fully_booked_start_days'] );
+			$this->assertSame(
+				array(
+					'2030-1-6' => array( 11 => 1 ),
+					'tomorrow' => array( 22 => 1 ),
+					'2030-1-1' => array( 33 => 1 ),
+				),
+				$result['fully_booked_start_days']
+			);
 			$this->assertSame( array( '2030-1-3' => array( 33 => 1 ) ), $result['fully_booked_end_days'] );
 		} finally {
 			Monkey\tearDown();
