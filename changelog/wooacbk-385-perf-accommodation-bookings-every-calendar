@@ -1,0 +1,4 @@
+Significance: patch
+Type: fix
+
+Speed up repeat accommodation calendar requests with date-bounded booking lookups.
