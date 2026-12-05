@@ -142,4 +142,66 @@ class TestAccommodationDatePicker extends TestCase {
 			Monkey\tearDown();
 		}
 	}
+
+	/**
+	 * Reuse the same check time across automatically assigned rooms.
+	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
+	public function test_reuses_availability_for_an_automatic_resource_and_time() {
+		Monkey\setUp();
+		if ( ! defined( 'WC_BOOKINGS_VERSION' ) ) {
+			define( 'WC_BOOKINGS_VERSION', '3.10.0' );
+		}
+		require_once __DIR__ . '/../../includes/class-wc-accommodation-booking-date-picker.php';
+
+		$start = strtotime( '2030-1-1 14:00' );
+		$end   = strtotime( '2030-1-2 11:00' );
+		$slots = array( $start => 0 );
+
+		$product = Mockery::mock( 'alias:WC_Product_Accommodation_Booking' );
+		$product->shouldReceive( 'get_duration_unit' )->andReturn( 'night' );
+		$product->shouldReceive( 'get_id' )->andReturn( 123 );
+		$product->shouldReceive( 'get_check_times' )->andReturn( '14:00' );
+		$product->shouldReceive( 'is_resource_assignment_type' )->with( 'automatic' )->andReturn( true );
+		$product->shouldReceive( 'get_blocks_in_range_for_day' )->once()->with( $start, $start, 0, array() )->andReturn( $slots );
+
+		$bookings = array();
+		foreach ( array( 11, 22 ) as $resource ) {
+			$booking        = Mockery::mock();
+			$booking->start = $start;
+			$booking->end   = $end;
+			$booking->shouldReceive( 'get_resource_id' )->andReturn( $resource );
+			$bookings[] = $booking;
+		}
+		$store = Mockery::mock( 'alias:WC_Booking_Data_Store' );
+		$store->shouldReceive( 'get_all_existing_bookings' )->andReturn( $bookings );
+		Functions\expect( 'wc_bookings_get_time_slots' )->once()
+			->with( $product, $slots, array(), 0, $start, $start )
+			->andReturn( array( $start => array( 'available' => 1 ) ) );
+
+		$days = array(
+			'2030-1-1' => array(
+				11 => 1,
+				22 => 1,
+			),
+			'2030-1-2' => array(
+				11 => 1,
+				22 => 1,
+			),
+		);
+		try {
+			$result = ( new WC_Accommodation_Booking_Date_Picker() )->update_fully_booked_dates( array( 'fully_booked_days' => $days ), $product );
+			$this->assertSame(
+				array(
+					'fully_booked_days'     => array(),
+					'partially_booked_days' => $days,
+				),
+				$result
+			);
+		} finally {
+			Monkey\tearDown();
+		}
+	}
 }

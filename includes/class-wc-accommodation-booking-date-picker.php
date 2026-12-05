@@ -181,6 +181,7 @@ class WC_Accommodation_Booking_Date_Picker {
 
 		// Go through each checkin and checkout days and mark them as fully booked.
 		$made_partially = array();
+		$availability   = array();
 		foreach ( array( 'in', 'out' ) as $which ) {
 			foreach ( $check_in_out_times[ $which ] as $resource_id => $times ) {
 				foreach ( $times as $time ) {
@@ -210,7 +211,11 @@ class WC_Accommodation_Booking_Date_Picker {
 					$check = date( 'F j, Y, g:i a', $check_time );
 					// Check available blocks for resource. If some are available that means that the day is not fully booked.
 					$resource_id_to_use = $res_auto_assign ? 0 : $resource_id;
-					$available_on_time  = $this->get_product_resource_available_blocks_on_time( $product, $resource_id_to_use, $check_time );
+					$availability_key   = $resource_id_to_use . ':' . $check_time;
+					if ( ! array_key_exists( $availability_key, $availability ) ) {
+						$availability[ $availability_key ] = $this->get_product_resource_available_blocks_on_time( $product, $resource_id_to_use, $check_time );
+					}
+					$available_on_time = $availability[ $availability_key ];
 					if ( 0 === $available_on_time ) {
 						$booked_data_array = $this->prepare_fully_booked_start_and_end_days( $booked_data_array, $resource_id, $day, $which );
 					} else {
