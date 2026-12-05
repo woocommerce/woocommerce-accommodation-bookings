@@ -33,13 +33,20 @@ class TestAccommodationDatePicker extends TestCase {
 		$product->shouldReceive( 'get_id' )->andReturn( 123 );
 		$product->shouldReceive( 'get_check_times' )->andReturn( '14:00' );
 		$product->shouldReceive( 'is_resource_assignment_type' )->andReturn( false );
-		$product->shouldReceive( 'get_blocks_in_range_for_day' )->andReturn( array() );
+		$checked_resources = array();
+		$product->shouldReceive( 'get_blocks_in_range_for_day' )->andReturnUsing(
+			static function ( $from, $to, $resource_id ) use ( &$checked_resources ) {
+				$checked_resources[] = $resource_id;
+				return array();
+			}
+		);
 		$bookings = array();
 		$stays    = array(
 			array( 11, '2030-1-1', '2030-1-2' ),
 			array( 22, '2030-1-3', '2030-1-4' ),
 			array( 33, '2030-1-1', '2030-1-2' ),
 			array( 33, '2030-1-2', '2030-1-3' ),
+			array( 44, '2030-1-2', '2030-1-5' ),
 		);
 		foreach ( $stays as $stay ) {
 			$booking        = Mockery::mock();
@@ -59,8 +66,12 @@ class TestAccommodationDatePicker extends TestCase {
 			}
 		);
 
-		$days = array(
-			'partially_booked_days'   => array( '2029-12-31' => array( 22 => 1 ) ),
+		$filtered_day = new stdClass();
+		$days         = array(
+			'partially_booked_days'   => array(
+				'2029-12-31' => array( 22 => 1 ),
+				'2030-1-5'   => $filtered_day,
+			),
 			'fully_booked_start_days' => array(
 				'2030-1-6' => array( 11 => 1 ),
 				'tomorrow' => array( 22 => 1 ),
@@ -97,6 +108,7 @@ class TestAccommodationDatePicker extends TestCase {
 			$this->assertSame( $no_bookings, $picker->update_fully_booked_dates( $no_bookings, $product ) );
 
 			$result = $picker->update_fully_booked_dates( $days, $product );
+			$this->assertSame( array( 11, 22, 33 ), array_values( array_unique( $checked_resources ) ) );
 			$this->assertSame(
 				array(
 					'2030-1-1' => array( 22 => 1 ),
@@ -109,6 +121,7 @@ class TestAccommodationDatePicker extends TestCase {
 			$this->assertSame(
 				array(
 					'2029-12-31' => array( 22 => 1 ),
+					'2030-1-5'   => $filtered_day,
 					'2030-1-1'   => array( 11 => 1 ),
 					'2030-1-3'   => array( 22 => 1 ),
 					'2030-1-2'   => array( 11 => 1 ),

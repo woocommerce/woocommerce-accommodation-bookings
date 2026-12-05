@@ -157,7 +157,8 @@ class WC_Accommodation_Booking_Date_Picker {
 
 		// Only these date entries can change below.
 		$reported_days = array();
-		foreach ( array( 'fully_booked_days', 'fully_booked_start_days', 'partially_booked_days' ) as $day_type ) {
+		$day_types     = array( 'fully_booked_days', 'fully_booked_start_days', 'partially_booked_days' );
+		foreach ( $day_types as $day_type ) {
 			$days = $booked_data_array[ $day_type ] ?? array();
 			if ( ! is_array( $days ) ) {
 				continue;
@@ -184,6 +185,20 @@ class WC_Accommodation_Booking_Date_Picker {
 			foreach ( $check_in_out_times[ $which ] as $resource_id => $times ) {
 				foreach ( $times as $time ) {
 					$day = date( 'Y-n-j', $time );
+
+					// An availability check cannot change an unreported day or resource.
+					$reported = false;
+					foreach ( $day_types as $day_type ) {
+						$days      = $booked_data_array[ $day_type ] ?? null;
+						$resources = is_array( $days ) ? ( $days[ $day ] ?? null ) : null;
+						if ( is_array( $resources ) && isset( $resources[ $resource_id ] ) ) {
+							$reported = true;
+							break;
+						}
+					}
+					if ( ! $reported ) {
+						continue;
+					}
 
 					$check_in_time = WC_Product_Accommodation_Booking::get_check_times( 'in', $product->get_id() );
 					$check_in_time = empty( $check_in_time ) ? 'midnight' : $check_in_time;
