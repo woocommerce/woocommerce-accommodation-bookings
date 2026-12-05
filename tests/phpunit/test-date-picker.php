@@ -144,12 +144,28 @@ class TestAccommodationDatePicker extends TestCase {
 	}
 
 	/**
-	 * Reuse the same check time across automatically assigned rooms.
+	 * Automatically assigned rooms share one check; customer-chosen rooms keep their own.
 	 *
+	 * @return array<string, array{bool, int[]}>
+	 */
+	public function availability_lookup_provider() {
+		return array(
+			'automatic' => array( true, array( 0 ) ),
+			'customer'  => array( false, array( 11, 22 ) ),
+		);
+	}
+
+	/**
+	 * Reuse the same check time only for the same resource.
+	 *
+	 * @dataProvider availability_lookup_provider
 	 * @runInSeparateProcess
 	 * @preserveGlobalState disabled
+	 *
+	 * @param bool  $automatic Whether rooms are assigned automatically.
+	 * @param int[] $checked   Resources that need their own availability lookup.
 	 */
-	public function test_reuses_availability_for_an_automatic_resource_and_time() {
+	public function test_reuses_availability_for_the_same_resource_and_time( $automatic, $checked ) {
 		Monkey\setUp();
 		if ( ! defined( 'WC_BOOKINGS_VERSION' ) ) {
 			define( 'WC_BOOKINGS_VERSION', '3.10.0' );
@@ -164,8 +180,13 @@ class TestAccommodationDatePicker extends TestCase {
 		$product->shouldReceive( 'get_duration_unit' )->andReturn( 'night' );
 		$product->shouldReceive( 'get_id' )->andReturn( 123 );
 		$product->shouldReceive( 'get_check_times' )->andReturn( '14:00' );
-		$product->shouldReceive( 'is_resource_assignment_type' )->with( 'automatic' )->andReturn( true );
-		$product->shouldReceive( 'get_blocks_in_range_for_day' )->once()->with( $start, $start, 0, array() )->andReturn( $slots );
+		$product->shouldReceive( 'is_resource_assignment_type' )->with( 'automatic' )->andReturn( $automatic );
+		foreach ( $checked as $resource ) {
+			$product->shouldReceive( 'get_blocks_in_range_for_day' )->once()->with( $start, $start, $resource, array() )->andReturn( $slots );
+			Functions\expect( 'wc_bookings_get_time_slots' )->once()
+				->with( $product, $slots, array(), $resource, $start, $start )
+				->andReturn( array( $start => array( 'available' => 1 ) ) );
+		}
 
 		$bookings = array();
 		foreach ( array( 11, 22 ) as $resource ) {
@@ -177,9 +198,6 @@ class TestAccommodationDatePicker extends TestCase {
 		}
 		$store = Mockery::mock( 'alias:WC_Booking_Data_Store' );
 		$store->shouldReceive( 'get_all_existing_bookings' )->andReturn( $bookings );
-		Functions\expect( 'wc_bookings_get_time_slots' )->once()
-			->with( $product, $slots, array(), 0, $start, $start )
-			->andReturn( array( $start => array( 'available' => 1 ) ) );
 
 		$days = array(
 			'2030-1-1' => array(
