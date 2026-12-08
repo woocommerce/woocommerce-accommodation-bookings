@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+[[ ${1:-} != --silent ]] || shift
+if [[ ${1:-} != run || ${2:-} != wp-env:e2e || ${3:-} != run ]]; then
+    echo "Expected an E2E wp-env subcommand." >&2
+    exit 2
+fi
+shift 4
+args=()
+for arg in "$@"; do
+    [[ "$arg" == -- ]] || args+=("$arg")
+done
+if [[ -n ${SWW_QIT_IN_CONTAINER:-} ]]; then
+    cd /var/www/html
+    exec "${args[@]}"
+fi
+exec docker exec -i -w /var/www/html -e WP_CLI_ALLOW_ROOT=1 "${QIT_PHP_CONTAINER:?}" "${args[@]}"

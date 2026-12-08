@@ -34,14 +34,18 @@ if ! pnpm --silent run wp-env:e2e run cli wp user get customer --field=ID >/dev/
 fi
 
 # Install and activate WooCommerce Bookings and Bookings Availability
-for plugin in woocommerce-bookings woocommerce-bookings-availability; do
-    if [ ! -f "./deploy/e2e-dependencies/${plugin}.zip" ]; then
-        echo "Error: deploy/e2e-dependencies/${plugin}.zip not found."
-        echo "Run 'pnpm run test:e2e:setup' to download it, or download the zip manually from:"
-        echo "https://github.com/woocommerce/${plugin}/releases"
-        exit 1
-    fi
-done
-pnpm --silent run wp-env:e2e run cli wp plugin install --force --activate "./${zip_dir}/woocommerce-bookings.zip"
-pnpm --silent run wp-env:e2e run cli wp plugin activate "$plugin_slug"
-pnpm --silent run wp-env:e2e run cli wp plugin install --force --activate "./${zip_dir}/woocommerce-bookings-availability.zip"
+if [[ ${1:-} == --installed-dependencies ]]; then
+    pnpm --silent run wp-env:e2e run cli wp plugin activate woocommerce-bookings "$plugin_slug" woocommerce-bookings-availability
+else
+    for plugin in woocommerce-bookings woocommerce-bookings-availability; do
+        if [ ! -f "./deploy/e2e-dependencies/${plugin}.zip" ]; then
+            echo "Error: deploy/e2e-dependencies/${plugin}.zip not found."
+            echo "Run 'pnpm run test:e2e:setup' to download it, or download the zip manually from:"
+            echo "https://github.com/woocommerce/${plugin}/releases"
+            exit 1
+        fi
+    done
+    pnpm --silent run wp-env:e2e run cli wp plugin install --force --activate "./${zip_dir}/woocommerce-bookings.zip"
+    pnpm --silent run wp-env:e2e run cli wp plugin activate "$plugin_slug"
+    pnpm --silent run wp-env:e2e run cli wp plugin install --force --activate "./${zip_dir}/woocommerce-bookings-availability.zip"
+fi
