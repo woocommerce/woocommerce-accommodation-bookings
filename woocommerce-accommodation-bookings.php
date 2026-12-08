@@ -9,7 +9,7 @@
  * Author URI: https://woocommerce.com
  * Text Domain: woocommerce-accommodation-bookings
  * Domain Path: /languages
- * Requires at least: 7.0
+ * Requires at least: 7.1
  * WC tested up to: 11.3
  * WC requires at least: 11.2
  * PHP tested up to: 8.4
