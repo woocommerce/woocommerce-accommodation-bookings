@@ -1,11 +1,11 @@
 === WooCommerce Accommodation Bookings ===
 Contributors:  woocommerce, automattic
 Tags: woocommerce, bookings, accommodations
-Requires at least: 7.0
+Requires at least: 7.1
 Requires PHP: 7.4
 WC requires at least: 11.2
 WC tested up to: 11.3
-Tested up to: 7.1
+Tested up to: 7.2
 Stable tag: 1.4.1
 License: GNU General Public License v3.0
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
