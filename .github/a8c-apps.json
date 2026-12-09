@@ -1,0 +1,22 @@
+{
+  "privateDependencies": [
+    {
+      "repo": "woocommerce/woocommerce-bookings",
+      "repoId": 10052156,
+      "release": "latest",
+      "asset": "woocommerce-bookings.zip"
+    },
+    {
+      "repo": "woocommerce/woocommerce-bookings-availability",
+      "repoId": 156577098,
+      "release": "latest",
+      "asset": "woocommerce-bookings-availability.zip"
+    },
+    {
+      "repo": "woocommerce/woocommerce-product-addons",
+      "repoId": 12726573,
+      "release": "latest",
+      "asset": "woocommerce-product-addons.zip"
+    }
+  ]
+}
