@@ -18,13 +18,13 @@ jobs:
         name: Cron
         permissions:
           contents: read
-          actions: read
+          actions: write
+          id-token: write
           vulnerability-alerts: read
-        uses: woocommerce/.github/.github/workflows/plugin-cron-ci.yml@254b0640b7f6c03c797bebd3a49075ddb43951f2 # shared @ 2026-11-25
+        uses: woocommerce/.github/.github/workflows/plugin-cron-ci-private-deps.yml@fd36d7eea88c760226b6d2ae97a65e2c1737e95c # shared @ 2026-12-09
         with:
           slack-channel: '#team-somewherewarm-ci'
         secrets:
-          ORG_DOWNLOADS: ${{ secrets.ORG_DOWNLOADS }}
           ORG_PARTNER_USER: ${{ secrets.ORG_PARTNER_USER }}
           ORG_PARTNER_SECRET: ${{ secrets.ORG_PARTNER_SECRET }}
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
