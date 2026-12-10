@@ -15,6 +15,7 @@ module.exports = Promise.resolve( config ).then( ( resolved ) => {
 		...resolved,
 		reporter: [
 			...reporters,
+			[ 'blob', { outputDir: path.resolve( 'results/blob' ) } ],
 			[
 				require.resolve( 'playwright-ctrf-json-reporter' ),
 				{

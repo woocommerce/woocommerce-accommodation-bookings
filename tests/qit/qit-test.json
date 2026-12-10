@@ -21,7 +21,8 @@
 			]
 		},
 		"results": {
-			"ctrf-json": "./results/ctrf.json"
+			"ctrf-json": "./results/ctrf.json",
+			"blob-dir": "./results/blob"
 		}
 	}
 }
