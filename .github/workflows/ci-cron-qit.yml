@@ -16,7 +16,7 @@ jobs:
     # WooCommerce release candidates. Plugins without config.woo.capabilities.qit skip it.
     qit:
         name: QIT
-        uses: woocommerce/.github/.github/workflows/plugin-cron-qit.yml@efc35620b016216eaa6d432e555c6cbd89bdf5f2 # shared PR cron-qit-test-package
+        uses: woocommerce/.github/.github/workflows/plugin-cron-qit.yml@2f0ffb7d49076f622d2c156e6c9d767f69c14e3b # shared @ 2026-12-10
         with:
           test-package: true
           slack-channel: '#team-somewherewarm-ci'
