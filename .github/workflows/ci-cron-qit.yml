@@ -12,12 +12,13 @@ permissions:
 
 jobs:
 
-    # The full set of QIT tests on the WordPress and WooCommerce release candidates. Plugins
-    # without config.woo.capabilities.qit skip it.
+    # The full set of QIT tests and the plugin's QIT E2E test package on the WordPress and
+    # WooCommerce release candidates. Plugins without config.woo.capabilities.qit skip it.
     qit:
         name: QIT
-        uses: woocommerce/.github/.github/workflows/plugin-cron-qit.yml@254b0640b7f6c03c797bebd3a49075ddb43951f2 # shared @ 2026-11-25
+        uses: woocommerce/.github/.github/workflows/plugin-cron-qit.yml@3d388ac459a26c16749f99483e2a39e12a3204a3 # shared PR cron-qit-test-package
         with:
+          test-package: true
           slack-channel: '#team-somewherewarm-ci'
         secrets:
           ORG_PARTNER_USER: ${{ secrets.ORG_PARTNER_USER }}
