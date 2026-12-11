@@ -1,5 +1,16 @@
 *** Changelog ***
 
+= 1.5.0 - 2026-12-11 =
+* Add - Add a read-only ability to retrieve an accommodation product’s effective check-in, check-out, and stay rules.
+* Add - Expose check-in and check-out defaults and effective accommodation stay rules through the WooCommerce REST API.
+* Add - Add a read-only WP-CLI audit for accommodation stay limits, resources, rates, and arrival and departure times.
+* Fix - Speed up repeat accommodation calendar requests with date-bounded booking lookups.
+* Fix - Reuse identical availability checks within each accommodation calendar request.
+* Fix - Skip unnecessary availability checks when building the accommodation calendar.
+* Tweak - Requires WordPress 7.1 and is tested with WordPress 7.2.
+* Dev - Patch security advisories in development dependencies.
+* Dev - Reduced the release ZIP size by excluding JavaScript and CSS build sources.
+
 = 1.4.1 - 2026-11-18 =
 * Fix - Show imported Bookings nightly rates correctly and preserve their pricing rules and priority when saving Rates.
 * Tweak - Raised minimum required WooCommerce to 11.2 and declared compatibility with WooCommerce 11.3.

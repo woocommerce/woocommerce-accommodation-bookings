@@ -11,7 +11,7 @@ defined( 'ABSPATH' ) || exit;
  * Expose store defaults and effective product policies through existing resources.
  *
  * @internal
- * @version x.x.x
+ * @version 1.5.0
  */
 class WC_Accommodation_Booking_Stay_REST {
 

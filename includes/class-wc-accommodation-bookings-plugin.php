@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * WC Accommodation Bookings class
  *
  * @class   WC_Accommodation_Bookings_Plugin
- * @version x.x.x
+ * @version 1.5.0
  */
 class WC_Accommodation_Bookings_Plugin {
 
@@ -150,7 +150,7 @@ class WC_Accommodation_Bookings_Plugin {
 	 * Expose accommodation settings through the WooCommerce REST API.
 	 *
 	 * @internal
-	 * @since x.x.x
+	 * @since 1.5.0
 	 * @return void
 	 */
 	public function register_stay_rules_rest() {
@@ -162,7 +162,7 @@ class WC_Accommodation_Bookings_Plugin {
 	 * Invalidate registered Bookings slot responses after a store time changes.
 	 *
 	 * @internal
-	 * @since x.x.x
+	 * @since 1.5.0
 	 * @return void
 	 */
 	public function refresh_booking_slots() {
@@ -175,7 +175,7 @@ class WC_Accommodation_Bookings_Plugin {
 	/**
 	 * Register the read-only accommodation settings ability.
 	 *
-	 * @since x.x.x
+	 * @since 1.5.0
 	 * @return void
 	 */
 	public function register_stay_rules_ability() {
