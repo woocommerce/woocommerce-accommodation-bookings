@@ -28,7 +28,7 @@ jobs:
           issues: write
           pull-requests: read
           statuses: read
-        uses: woocommerce/.github/.github/workflows/plugin-release.yml@8a94a09cdbb3c2ff8602f0f38520b773d8a5bb7d # shared @ 2026-12-11
+        uses: woocommerce/.github/.github/workflows/plugin-release.yml@6632e44345ab07acb17e3b330c20bc672de85ab7 # shared @ 2026-12-11
         with:
           branch: ${{ inputs.branch }}
           publish-qit-package: true
