@@ -10,7 +10,7 @@ if ( ! class_exists( 'WC_Product_Accommodation_Booking' ) && class_exists( 'WC_P
 	 * Mostly inherited from WC_Product_Booking (code reuse!) but overrides a few methods
 	 *
 	 * @class   WC_Product_Accommodation_Booking
-	 * @version x.x.x
+	 * @version 1.5.0
 	 */
 	class WC_Product_Accommodation_Booking extends WC_Product_Booking {
 
@@ -494,7 +494,7 @@ if ( ! class_exists( 'WC_Product_Accommodation_Booking' ) && class_exists( 'WC_P
 		 * Read a check time before applying product filters.
 		 *
 		 * @internal
-		 * @since x.x.x
+		 * @since 1.5.0
 		 * @param string $type Time type, in or out.
 		 * @return mixed Stored value or the Bookings default.
 		 */
@@ -507,7 +507,7 @@ if ( ! class_exists( 'WC_Product_Accommodation_Booking' ) && class_exists( 'WC_P
 		 * Read effective times and stay limits for this product.
 		 *
 		 * @internal
-		 * @since x.x.x
+		 * @since 1.5.0
 		 * @return array{check_in: string, check_out: string, min_nights: int, max_nights: int, check_in_source: string, check_out_source: string}
 		 */
 		public function get_effective_stay_rules() {

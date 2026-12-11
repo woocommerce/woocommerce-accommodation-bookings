@@ -10,7 +10,7 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Report stay configuration without changing products or resources.
  *
- * @version x.x.x
+ * @version 1.5.0
  */
 class WC_Accommodation_Bookings_CLI {
 	private const PRODUCTS_PER_PAGE = 25;
@@ -19,7 +19,7 @@ class WC_Accommodation_Bookings_CLI {
 	/**
 	 * Register the read-only CLI command.
 	 *
-	 * @since x.x.x
+	 * @since 1.5.0
 	 * @return void
 	 */
 	public static function register() {
@@ -37,7 +37,7 @@ class WC_Accommodation_Bookings_CLI {
 	/**
 	 * Audit one product or one bounded page of accommodation products.
 	 *
-	 * @since x.x.x
+	 * @since 1.5.0
 	 * @param string[]             $args       Positional arguments.
 	 * @param array<string,string> $assoc_args Named options.
 	 * @return void
@@ -91,7 +91,7 @@ class WC_Accommodation_Bookings_CLI {
 	 * Report effective settings and saved configuration findings.
 	 *
 	 * @internal
-	 * @since x.x.x
+	 * @since 1.5.0
 	 * @param array<mixed> $products Products in this audit page.
 	 * @return Generator<int, array<string, mixed>>
 	 */
@@ -117,7 +117,7 @@ class WC_Accommodation_Bookings_CLI {
 	/**
 	 * Read saved associations, including IDs the Bookings product getter drops if their posts are missing.
 	 *
-	 * @since x.x.x
+	 * @since 1.5.0
 	 * @param list<int> $product_ids Rooms that use resources.
 	 * @return array<int, array<int, bool>>|null Whether each saved resource link points to a resource post, or null on query failure.
 	 */
@@ -154,7 +154,7 @@ class WC_Accommodation_Bookings_CLI {
 	/**
 	 * Inspect one room using the batch's resource associations.
 	 *
-	 * @since x.x.x
+	 * @since 1.5.0
 	 * @param WC_Product_Accommodation_Booking $product   Accommodation product.
 	 * @param array<int, bool>|null            $resources Saved resource IDs and their validity, or null on query failure.
 	 * @return array<string, mixed>
@@ -199,7 +199,7 @@ class WC_Accommodation_Bookings_CLI {
 	/**
 	 * Find overlapping ranges with different nightly rates before extras.
 	 *
-	 * @since x.x.x
+	 * @since 1.5.0
 	 * @param WC_Product_Accommodation_Booking $product Accommodation product.
 	 * @return list<array<string, mixed>>
 	 */

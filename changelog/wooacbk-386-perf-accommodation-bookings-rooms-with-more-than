@@ -1,4 +1,0 @@
-Significance: patch
-Type: fix
-
-Reuse identical availability checks within each accommodation calendar request.

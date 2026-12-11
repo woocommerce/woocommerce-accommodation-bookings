@@ -1,3 +1,0 @@
-Significance: patch
-Type: dev
-Comment: Keep development and test wp-env setup working with WP-CLI 3 and select the intended payment methods in the acceptance tests.
