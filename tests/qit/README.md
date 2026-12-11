@@ -20,4 +20,6 @@ Add `--woo=nightly` to test a WooCommerce prerelease, or `--plugin="other-plugin
 
 Setup fetches a pinned public Dummy Gateway release. The package downloads Chromium and writes its CTRF report to `results/ctrf.json` inside the package directory.
 
-For publishing, build a fresh package from the release source so the archive stays clear of runtime downloads and test results. Review the staged files, then use `qit package:publish "$package" <version>` with a QIT account that can publish `woocommerce-accommodation-bookings/e2e`.
+The [Publish release workflow](../../.github/workflows/ci-release.yml) tests the package against the release ZIP, publishes it under the plugin version after deployment to WordPress.org, and updates `:latest` while that version is live.
+
+For a manual backfill, build a fresh package from the release source so the archive stays clear of runtime downloads and test results. Review the staged files, then use `qit package:publish "$package" <version>` with a QIT account that can publish `woocommerce-accommodation-bookings/e2e`.

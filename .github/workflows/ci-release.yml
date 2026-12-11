@@ -28,13 +28,15 @@ jobs:
           issues: write
           pull-requests: read
           statuses: read
-        uses: woocommerce/.github/.github/workflows/plugin-release.yml@254b0640b7f6c03c797bebd3a49075ddb43951f2 # shared @ 2026-11-18
+        uses: woocommerce/.github/.github/workflows/plugin-release.yml@8a94a09cdbb3c2ff8602f0f38520b773d8a5bb7d # shared @ 2026-12-11
         with:
           branch: ${{ inputs.branch }}
+          publish-qit-package: true
           slack-channel: '#team-somewherewarm-releases'
         secrets:
           ORG_DOWNLOADS: ${{ secrets.ORG_DOWNLOADS }}
           ORG_PARTNER_USER: ${{ secrets.ORG_PARTNER_USER }}
+          ORG_PARTNER_SECRET: ${{ secrets.ORG_PARTNER_SECRET }}
           ORG_PARTNER_DEPLOY_SECRET: ${{ secrets.ORG_PARTNER_DEPLOY_SECRET }}
           ORG_DEPLOY_SECRET: ${{ secrets.ORG_DEPLOY_SECRET }}
           WPORG_USERNAME: ${{ secrets.WPORG_USERNAME }}
