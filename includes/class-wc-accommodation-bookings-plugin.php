@@ -14,9 +14,28 @@ if ( ! defined( 'ABSPATH' ) ) {
  * WC Accommodation Bookings class
  *
  * @class   WC_Accommodation_Bookings_Plugin
- * @version 1.5.0
+ * @version x.x.x
  */
 class WC_Accommodation_Bookings_Plugin {
+
+	/**
+	 * Public stay rules returned by the accommodation abilities.
+	 *
+	 * @internal
+	 * @since x.x.x
+	 * @var array<string,mixed>
+	 */
+	public const STAY_RULE_SCHEMA = array(
+		'type'                 => 'object',
+		'properties'           => array(
+			'check_in'   => array( 'type' => 'string' ),
+			'check_out'  => array( 'type' => 'string' ),
+			'min_nights' => array( 'type' => 'integer' ),
+			'max_nights' => array( 'type' => 'integer' ),
+		),
+		'required'             => array( 'check_in', 'check_out', 'min_nights', 'max_nights' ),
+		'additionalProperties' => false,
+	);
 
 	/**
 	 * Main plugin's file.
@@ -128,6 +147,7 @@ class WC_Accommodation_Bookings_Plugin {
 			add_action( $action . '_option_woocommerce_accommodation_bookings_times_settings', array( $this, 'refresh_booking_slots' ), 10, 0 );
 		}
 		add_action( 'wp_abilities_api_init', array( $this, 'register_stay_rules_ability' ) );
+		add_action( 'wp_abilities_api_init', array( $this, 'register_readiness_ability' ) );
 		add_filter( 'plugin_row_meta', array( $this, 'plugin_row_meta' ), 10, 2 );
 		add_action( 'wp_enqueue_scripts', array( $this, 'frontend_assets' ) );
 		add_filter( 'render_block_woocommerce/single-product', array( $this, 'add_product_type_class_to_block' ), 10, 2 );
@@ -159,6 +179,17 @@ class WC_Accommodation_Bookings_Plugin {
 	}
 
 	/**
+	 * Expose readiness and stay diagnosis through the Abilities API.
+	 *
+	 * @since x.x.x
+	 * @return void
+	 */
+	public function register_readiness_ability() {
+		require_once WC_ACCOMMODATION_BOOKINGS_INCLUDES_PATH . 'class-wc-accommodation-booking-readiness-ability.php';
+		WC_Accommodation_Booking_Readiness_Ability::register();
+	}
+
+	/**
 	 * Invalidate registered Bookings slot responses after a store time changes.
 	 *
 	 * @internal
@@ -179,12 +210,6 @@ class WC_Accommodation_Bookings_Plugin {
 	 * @return void
 	 */
 	public function register_stay_rules_ability() {
-		$properties = array(
-			'check_in'   => array( 'type' => 'string' ),
-			'check_out'  => array( 'type' => 'string' ),
-			'min_nights' => array( 'type' => 'integer' ),
-			'max_nights' => array( 'type' => 'integer' ),
-		);
 		wp_register_ability(
 			'woocommerce-accommodation-bookings/get-stay-rules',
 			array(
@@ -202,24 +227,19 @@ class WC_Accommodation_Bookings_Plugin {
 					'required'             => array( 'product_id' ),
 					'additionalProperties' => false,
 				),
-				'output_schema'       => array(
-					'type'                 => 'object',
-					'properties'           => $properties,
-					'required'             => array_keys( $properties ),
-					'additionalProperties' => false,
-				),
+				'output_schema'       => self::STAY_RULE_SCHEMA,
 				'permission_callback' => static function ( $input ) {
 					$product_id = is_array( $input ) ? ( $input['product_id'] ?? null ) : null;
 					return is_numeric( $product_id ) && $product_id > 0 && current_user_can( 'edit_post', (int) $product_id );
 				},
-				'execute_callback'    => static function ( $input ) use ( $properties ) {
+				'execute_callback'    => static function ( $input ) {
 					$product_id = (int) $input['product_id'];
 					$product    = wc_get_product( $product_id );
 					if ( ! $product instanceof WC_Product_Accommodation_Booking ) {
 						return new WP_Error( 'woocommerce_accommodation_product_not_found', __( 'Accommodation product not found.', 'woocommerce-accommodation-bookings' ), array( 'status' => 404 ) );
 					}
 
-					return array_intersect_key( $product->get_effective_stay_rules(), $properties );
+					return array_intersect_key( $product->get_effective_stay_rules(), self::STAY_RULE_SCHEMA['properties'] );
 				},
 				'meta'                => array(
 					'show_in_rest' => true,
