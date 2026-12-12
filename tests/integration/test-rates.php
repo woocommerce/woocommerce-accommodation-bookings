@@ -73,13 +73,15 @@ class Accommodation_Rates_Test extends WP_UnitTestCase {
 		$this->assertSame( 2, $quote['nights'] );
 		$this->assertSame( array( $input['arrival'], $sunday->format( 'Y-m-d' ) ), array_column( $quote['charges'], 'date' ) );
 		$this->assertSame( array( 110.0, 160.0 ), array_column( $quote['charges'], 'rate' ) );
-		$this->assertSame( array( null, 1 ), array_column( $quote['charges'], 'rule' ) );
+		$this->assertSame( array( null, 0 ), array_column( $quote['charges'], 'rule' ) );
 		$this->assertSame( 5.0, $quote['base_cost'] );
 		$this->assertSame( get_woocommerce_currency(), $quote['currency'] );
 		$this->assertSame( (float) $cost, $quote['total'] );
+		$this->assertSame( (float) wc_get_price_to_display( $product, array( 'price' => $cost ) ), $quote['display_total'] );
 		$this->assertSame( 0.0, $quote['unexplained_difference'] );
 		$this->assertWPError( $ability->execute( array( 'departure' => $sunday->format( 'Y-m-d' ) ) + $input ) );
 		$this->assertWPError( $ability->execute( array( 'resource_id' => $product->get_id() ) + $input ) );
+		$this->assertWPError( $ability->execute( array( 'arrival' => $year . '-02-30' ) + $input ) );
 
 		$adjust = static function ( $total ) {
 			return $total + 7.5;
@@ -123,6 +125,7 @@ class Accommodation_Rates_Test extends WP_UnitTestCase {
 				'resource_ids'         => array( $resource ),
 				'resource_base_costs'  => array( $resource => '8' ),
 				'resource_block_costs' => array( $resource => '12' ),
+				'pricing'              => array( $this->custom_rate( gmdate( 'Y-m-d', strtotime( '+30 days' ) ), 'times', 2 ) ),
 			)
 		);
 		$input    = array(
@@ -133,9 +136,10 @@ class Accommodation_Rates_Test extends WP_UnitTestCase {
 		$ability  = wp_get_ability( 'woocommerce-accommodation-bookings/explain-stay-quote' );
 		$quote    = $ability->execute( $input );
 		$this->assertNotWPError( $quote );
-		$this->assertSame( 120.0, $quote['total'] );
+		$nightly_extra = method_exists( 'WC_Bookings_Cost_Calculation', 'apply_cost_with_resource' ) ? 24.0 : 12.0;
+		$this->assertSame( 208.0 + $nightly_extra, $quote['total'] );
 		$this->assertSame( 8.0, $quote['base_cost'] );
-		$this->assertSame( 12.0, $quote['charges'][0]['resource_charge'] );
+		$this->assertSame( $nightly_extra, $quote['charges'][0]['resource_charge'] );
 		$this->assertSame( 0.0, $quote['unexplained_difference'] );
 
 		$invalid = static function () {
@@ -149,6 +153,84 @@ class Accommodation_Rates_Test extends WP_UnitTestCase {
 				remove_filter( $hook, $invalid );
 			}
 		}
+	}
+
+	/**
+	 * A multi-night rule changes the entire stay's base cost only once.
+	 */
+	public function test_stay_quote_explains_a_single_charge_across_two_nights() {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'shop_manager' ) ) );
+		$start             = gmdate( 'Y-m-d', strtotime( '+30 days' ) );
+		$rule              = $this->custom_rate( $start, 'times', '' );
+		$rule['to']        = gmdate( 'Y-m-d', strtotime( '+31 days' ) );
+		$rule['base_cost'] = 7;
+		$product           = accommodation_test_room( array( 'pricing' => array( $rule, $this->custom_rate( $start, 'plus', 20 ) ) ) );
+		$quote             = wp_get_ability( 'woocommerce-accommodation-bookings/explain-stay-quote' )->execute(
+			array(
+				'product_id' => $product->get_id(),
+				'arrival'    => $start,
+				'departure'  => gmdate( 'Y-m-d', strtotime( '+32 days' ) ),
+			)
+		);
+		$this->assertNotWPError( $quote );
+		$this->assertSame( 7.0, $quote['total'] );
+		$this->assertSame( 7.0, $quote['base_cost'] );
+		$this->assertSame( array( 0, 0 ), array_column( $quote['charges'], 'rule' ) );
+		$this->assertSame( array( 0.0, 0.0 ), array_column( $quote['charges'], 'rate' ) );
+		$this->assertSame( 0.0, $quote['unexplained_difference'] );
+	}
+
+	/**
+	 * Only the second night gets the new rate. Inactive rows retain their positions.
+	 *
+	 * @dataProvider stay_quote_rate_boundaries
+	 */
+	public function test_stay_quote_explains_guest_rates_across_boundaries( $type, $format, $boundary ) {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'shop_manager' ) ) );
+		$second  = new DateTimeImmutable( $boundary . ( (int) gmdate( 'Y' ) + 1 ) );
+		$start   = $second->modify( '-1 day' )->format( 'Y-m-d' );
+		$rate    = array(
+			'type' => $type,
+			'from' => (int) $second->format( $format ),
+			'to'   => (int) $second->format( $format ),
+		) + $this->custom_rate( $start, 'plus', 25 );
+		$product = accommodation_test_room(
+			array(
+				'has_persons'                => true,
+				'has_person_types'           => true,
+				'min_persons'                => 1,
+				'max_persons'                => 4,
+				'has_person_cost_multiplier' => false,
+				'pricing'                    => array( $this->custom_rate( $start, 'plus', 0 ), $this->custom_rate( $start, 'plus', 0 ), $rate ),
+			)
+		);
+		$person  = new WC_Product_Booking_Person_Type();
+		$person->set_parent_id( $product->get_id() );
+		$person->set_name( 'Adult' );
+		$person->set_block_cost( 20 );
+		$person->save();
+		$input   = array(
+			'product_id' => $product->get_id(),
+			'arrival'    => $start,
+			'departure'  => $second->modify( '+1 day' )->format( 'Y-m-d' ),
+			'persons'    => array( $person->get_id() => 2 ),
+		);
+		$ability = wp_get_ability( 'woocommerce-accommodation-bookings/explain-stay-quote' );
+		$quote   = $ability->execute( $input );
+		$this->assertNotWPError( $quote );
+		$this->assertSame( 305.0, $quote['total'] );
+		$this->assertSame( array( 140.0, 165.0 ), array_column( $quote['charges'], 'rate' ) );
+		$this->assertSame( array( null, 2 ), array_column( $quote['charges'], 'rule' ) );
+		$this->assertSame( 0.0, $quote['unexplained_difference'] );
+		$this->assertWPError( $ability->execute( array( 'persons' => array( $product->get_id() => 2 ) ) + $input ) );
+	}
+
+	public function stay_quote_rate_boundaries() {
+		return array(
+			'weekend'  => array( 'days', 'N', 'first Saturday of March ' ),
+			'new week' => array( 'weeks', 'W', 'first Monday of March ' ),
+			'season'   => array( 'months', 'n', '1 March ' ),
+		);
 	}
 
 	/**

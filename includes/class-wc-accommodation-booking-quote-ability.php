@@ -35,13 +35,18 @@ class WC_Accommodation_Booking_Quote_Ability {
 			'woocommerce-accommodation-bookings/explain-stay-quote',
 			array(
 				'label'               => __( 'Explain a stay quote', 'woocommerce-accommodation-bookings' ),
-				'description'         => __( 'Check a stay and explain each night before checkout. Rates include the nightly resource charge. Rule numbers refer to the active Bookings pricing rules. Any unexplained difference is included in the quoted total.', 'woocommerce-accommodation-bookings' ),
+				'description'         => __( 'Check a stay and explain each night before checkout. Rates include guest and resource charges. Rule references are zero-based positions in the saved rate_rules list. Total is the Bookings price before shop tax display, display_total is the storefront amount.', 'woocommerce-accommodation-bookings' ),
 				'category'            => 'woocommerce',
 				'input_schema'        => array(
 					'type'                 => 'object',
 					'properties'           => array(
 						'product_id'  => $id,
 						'resource_id' => $id,
+						'persons'     => array(
+							'type'                 => 'object',
+							'description'          => __( 'Guest counts by person type ID. Use 0 for an untyped group.', 'woocommerce-accommodation-bookings' ),
+							'additionalProperties' => $id,
+						),
 						'arrival'     => $date,
 						'departure'   => $date,
 					),
@@ -57,6 +62,7 @@ class WC_Accommodation_Booking_Quote_Ability {
 						'currency'               => array( 'type' => 'string' ),
 						'base_cost'              => $amount,
 						'total'                  => $amount,
+						'display_total'          => $amount,
 						'unexplained_difference' => $amount,
 						'charges'                => array(
 							'type'  => 'array',
@@ -97,7 +103,7 @@ class WC_Accommodation_Booking_Quote_Ability {
 	 * Run storefront validation and pricing once for the full stay, including minimum stays.
 	 *
 	 * @since x.x.x
-	 * @param array{product_id:int, arrival:string, departure:string, resource_id?:int} $input Ability input.
+	 * @param array{product_id:int, arrival:string, departure:string, resource_id?:int, persons?:array<int,int>} $input Ability input.
 	 * @return array<string,mixed>|WP_Error
 	 */
 	public static function execute( $input ) {
@@ -118,18 +124,20 @@ class WC_Accommodation_Booking_Quote_Ability {
 			return new WP_Error( 'woocommerce_accommodation_invalid_length', __( 'The stay is outside the permitted number of nights.', 'woocommerce-accommodation-bookings' ), array( 'status' => 400 ) );
 		}
 
-		$resource_id = $input['resource_id'] ?? 0;
-		$data        = wc_bookings_get_posted_data(
-			array(
-				'wc_bookings_field_start_date_year'  => $arrival->format( 'Y' ),
-				'wc_bookings_field_start_date_month' => $arrival->format( 'm' ),
-				'wc_bookings_field_start_date_day'   => $arrival->format( 'd' ),
-				'wc_bookings_field_duration'         => $nights,
-				'wc_bookings_field_resource'         => $resource_id,
-			),
-			$product
+		$resource_id = (int) ( $input['resource_id'] ?? 0 );
+		$posted      = array(
+			'wc_bookings_field_start_date_year'  => $arrival->format( 'Y' ),
+			'wc_bookings_field_start_date_month' => $arrival->format( 'm' ),
+			'wc_bookings_field_start_date_day'   => $arrival->format( 'd' ),
+			'wc_bookings_field_duration'         => $nights,
+			'wc_bookings_field_resource'         => $resource_id,
 		);
-		if ( ! self::matches_stay( $data, $input['arrival'], $input['departure'], $nights ) ) {
+		$persons     = array_map( 'intval', $input['persons'] ?? array() );
+		foreach ( $persons as $person_id => $count ) {
+			$posted[ $person_id ? 'wc_bookings_field_persons_' . $person_id : 'wc_bookings_field_persons' ] = $count;
+		}
+		$data = wc_bookings_get_posted_data( $posted, $product );
+		if ( ! self::matches_stay( $data, $input['arrival'], $input['departure'], $nights, $persons ) ) {
 			return new WP_Error( 'woocommerce_accommodation_invalid_stay', __( 'The requested stay could not be verified.', 'woocommerce-accommodation-bookings' ), array( 'status' => 400 ) );
 		}
 		// Bookings chooses the room for properties with automatic assignment.
@@ -147,11 +155,38 @@ class WC_Accommodation_Booking_Quote_Ability {
 			return new WP_Error( 'woocommerce_accommodation_invalid_quote', __( 'The stay price could not be calculated.', 'woocommerce-accommodation-bookings' ), array( 'status' => 503 ) );
 		}
 
-		$base      = max( 0.0, (float) $product->get_cost() ) + ( $resource ? $resource->get_base_cost() : 0 );
-		$surcharge = $resource ? $resource->get_block_cost() : 0.0;
-		$standard  = max( 0.0, (float) $product->get_block_cost() );
-		$costs     = $product->get_costs();
-		$charges   = array();
+		$base       = max( 0.0, (float) $product->get_cost() );
+		$room_base  = $resource ? (float) $resource->get_base_cost() : 0.0;
+		$base_rules = array();
+		$surcharge  = $resource ? (float) $resource->get_block_cost() : 0.0;
+		$standard   = max( 0.0, (float) $product->get_block_cost() );
+		$guest_base = 0.0;
+		$guest_rate = 0.0;
+		$multiplier = $persons && $product->get_has_person_cost_multiplier() ? array_sum( $persons ) : 1;
+		foreach ( $persons && $product->has_person_types() ? $product->get_person_types() : array() as $person ) {
+			$count       = $persons[ $person->get_id() ] ?? 0;
+			$guest_base += max( 0.0, (float) $person->get_cost() ) * $count;
+			$guest_rate += max( 0.0, (float) $person->get_block_cost() ) * $count;
+		}
+		if ( ! $product->get_has_person_cost_multiplier() ) {
+			$base      += $guest_base;
+			$standard  += $guest_rate;
+			$guest_base = 0.0;
+			$guest_rate = 0.0;
+		}
+
+		// Bookings omits inactive rates when building the cost rules.
+		$positions = array();
+		foreach ( array_values( $product->get_pricing( 'edit' ) ) as $position => $row ) {
+			if ( ! empty( $row['cost'] ) || ! empty( $row['base_cost'] ) ) {
+				$positions[] = $position;
+			}
+		}
+		$costs = $product->get_costs();
+		if ( count( $positions ) !== count( $costs ) || $product->get_pricing() !== $product->get_pricing( 'edit' ) ) {
+			$positions = array();
+		}
+		$charges = array();
 		for ( $day = $arrival; $day < $departure; $day = $day->modify( '+1 day' ) ) {
 			$date    = wc_bookings_get_formatted_times( $day->format( 'U' ) );
 			$rate    = $standard;
@@ -166,25 +201,30 @@ class WC_Accommodation_Booking_Quote_Ability {
 			foreach ( $costs as $index => $cost ) {
 				list( $type, $range ) = $cost;
 				$rule                 = 'custom' === $type ? ( $range[ $date['year'] ][ $date['month'] ][ $date['day'] ] ?? null ) : ( $range[ $keys[ $type ] ?? '' ] ?? null );
-				if ( ! isset( $rule['block'][0], $rule['block'][1] ) || ! self::valid_amount( $rule['block'][1] ) ) {
+				if ( 'blocks' === $type || 'persons' === $type ) {
+					$amount = 'blocks' === $type ? $nights : array_sum( $persons );
+					$rule   = $amount && $amount >= $range['from'] && $amount <= $range['to'] ? $range['rule'] : null;
+				}
+				if ( ! isset( $rule['block'], $rule['base'] ) ) {
 					continue;
 				}
-				list( $modifier, $value ) = $rule['block'];
-				$rate                     = WC_Bookings_Cost_Calculation::apply_cost( $standard, $modifier, $value );
-				if ( in_array( $modifier, array( 'times', 'divide' ), true ) && method_exists( 'WC_Bookings_Cost_Calculation', 'apply_cost_with_resource' ) ) {
-					$extra = WC_Bookings_Cost_Calculation::apply_cost( $extra, $modifier, $value );
+				$rate = self::apply_rate( $standard, $extra, $rule['block'] );
+				if ( ! isset( $base_rules[ $index ] ) ) {
+					$base                 = self::apply_rate( $base, $room_base, $rule['base'] );
+					$base_rules[ $index ] = true;
 				}
-				$applied = $index;
+				$applied = $positions[ $index - 1 ] ?? null;
 				break;
 			}
 			$charges[] = array(
 				'date'            => $day->format( 'Y-m-d' ),
-				'rate'            => $rate + $extra,
-				'resource_charge' => $extra,
+				'rate'            => ( $rate + $extra ) * $multiplier + $guest_rate,
+				'resource_charge' => $extra * $multiplier,
 				'rule'            => $applied,
 			);
 		}
 
+		$base = ( $base + $room_base ) * $multiplier + $guest_base;
 		return array(
 			'arrival'                => $input['arrival'],
 			'departure'              => $input['departure'],
@@ -193,22 +233,46 @@ class WC_Accommodation_Booking_Quote_Ability {
 			'base_cost'              => $base,
 			'charges'                => $charges,
 			'total'                  => (float) $total,
+			'display_total'          => (float) wc_get_price_to_display( $product, array( 'price' => $total ) ),
 			'unexplained_difference' => round( $total - $base - array_sum( array_column( $charges, 'rate' ) ), wc_get_price_decimals() ),
 		);
+	}
+
+	/**
+	 * Bookings 3.13+ scales resource charges for multiply and divide rates.
+	 *
+	 * @since x.x.x
+	 * @param float                   $cost      Current charge.
+	 * @param float                   $surcharge Resource portion, updated in place.
+	 * @param array{0:string,1:mixed} $rule      Operation and amount from Bookings.
+	 * @return float
+	 */
+	private static function apply_rate( $cost, &$surcharge, $rule ) {
+		list( $modifier, $value ) = $rule;
+		if ( self::valid_amount( $value ) && in_array( $modifier, array( 'times', 'divide' ), true ) && method_exists( 'WC_Bookings_Cost_Calculation', 'apply_cost_with_resource' ) ) {
+			$surcharge = WC_Bookings_Cost_Calculation::apply_cost( $surcharge, $modifier, (float) $value );
+		}
+		return is_scalar( $value ) ? WC_Bookings_Cost_Calculation::apply_cost( $cost, $modifier, (float) $value ) : $cost;
 	}
 
 	/**
 	 * Check the filtered booking form still describes the requested nights.
 	 *
 	 * @since x.x.x
-	 * @param mixed  $data      Filtered booking form.
-	 * @param string $arrival   Local arrival date.
-	 * @param string $departure Local departure date.
-	 * @param int    $nights    Number of nights.
+	 * @param mixed          $data      Filtered booking form.
+	 * @param string         $arrival   Local arrival date.
+	 * @param string         $departure Local departure date.
+	 * @param int            $nights    Number of nights.
+	 * @param array<int,int> $persons Requested guest counts.
 	 * @return bool
 	 */
-	private static function matches_stay( $data, $arrival, $departure, $nights ) {
-		return is_array( $data ) && isset( $data['_start_date'], $data['_end_date'], $data['_duration'], $data['_qty'] )
+	private static function matches_stay( $data, $arrival, $departure, $nights, $persons ) {
+		if ( ! is_array( $data ) || ! is_array( $data['_persons'] ?? null ) ) {
+			return false;
+		}
+		ksort( $persons );
+		ksort( $data['_persons'] );
+		return $persons === $data['_persons'] && isset( $data['_start_date'], $data['_end_date'], $data['_duration'], $data['_qty'] )
 			&& is_int( $data['_start_date'] ) && gmdate( 'Y-m-d', $data['_start_date'] ) === $arrival
 			&& is_int( $data['_end_date'] ) && gmdate( 'Y-m-d', $data['_end_date'] ) === $departure
 			&& $nights === $data['_duration'] && is_numeric( $data['_qty'] ) && is_numeric( $data['_resource_id'] ?? 0 );
