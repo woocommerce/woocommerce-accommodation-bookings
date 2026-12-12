@@ -487,12 +487,6 @@ parameters:
 			path: includes/class-wc-product-accommodation-booking.php
 
 		-
-			message: '#^Method WC_Product_Accommodation_Booking\:\:get_resources\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: includes/class-wc-product-accommodation-booking.php
-
-		-
 			message: '#^Method WC_Product_Accommodation_Booking\:\:get_time_slots\(\) has parameter \$blocks with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1

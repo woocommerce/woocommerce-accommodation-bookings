@@ -10,7 +10,7 @@ if ( ! class_exists( 'WC_Product_Accommodation_Booking' ) && class_exists( 'WC_P
 	 * Mostly inherited from WC_Product_Booking (code reuse!) but overrides a few methods
 	 *
 	 * @class   WC_Product_Accommodation_Booking
-	 * @version 1.5.0
+	 * @version x.x.x
 	 */
 	class WC_Product_Accommodation_Booking extends WC_Product_Booking {
 
@@ -97,7 +97,7 @@ if ( ! class_exists( 'WC_Product_Accommodation_Booking' ) && class_exists( 'WC_P
 		/**
 		 * Get resources objects.
 		 *
-		 * @return array Array of WC_Product_Accommodation_Booking_Resource objects.
+		 * @return WC_Product_Accommodation_Booking_Resource[] Array of WC_Product_Accommodation_Booking_Resource objects.
 		 */
 		public function get_resources() {
 			$product_resources = array();
