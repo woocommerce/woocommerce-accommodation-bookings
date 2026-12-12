@@ -7,7 +7,9 @@ product:
   - '**'
   - '!tests/phpunit/**'
   - '!tests/isolated/**'
-  - '!tests/integration/**'
+  # The QIT test package includes tests/integration/fixtures.php.
+  - '!tests/integration/!(fixtures.php)'
+  - '!tests/integration/*/**/*'
   - '!tests/bin/**'
   - '!phpunit.xml'
   - '!phpunit-integration.xml'
