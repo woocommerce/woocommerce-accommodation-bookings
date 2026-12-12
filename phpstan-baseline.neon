@@ -157,22 +157,10 @@ parameters:
 			path: includes/admin/class-wc-accommodation-booking-rest-and-admin.php
 
 		-
-			message: '#^PHPDoc tag @var for variable \$availability has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: includes/admin/views/html-accommodation-booking-availability-fields.php
-
-		-
 			message: '#^Parameter \#1 \$text of function esc_attr expects string, string\|false given\.$#'
 			identifier: argument.type
 			count: 1
 			path: includes/admin/views/html-accommodation-booking-availability.php
-
-		-
-			message: '#^PHPDoc tag @var for variable \$rate has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: includes/admin/views/html-accommodation-booking-rates-fields.php
 
 		-
 			message: '#^Parameter \#1 \$text of function esc_attr expects string, string\|false given\.$#'
