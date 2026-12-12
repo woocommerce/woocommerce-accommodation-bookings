@@ -148,6 +148,7 @@ class WC_Accommodation_Bookings_Plugin {
 		}
 		add_action( 'wp_abilities_api_init', array( $this, 'register_stay_rules_ability' ) );
 		add_action( 'wp_abilities_api_init', array( $this, 'register_readiness_ability' ) );
+		add_action( 'wp_abilities_api_init', array( $this, 'register_quote_ability' ) );
 		add_filter( 'plugin_row_meta', array( $this, 'plugin_row_meta' ), 10, 2 );
 		add_action( 'wp_enqueue_scripts', array( $this, 'frontend_assets' ) );
 		add_filter( 'render_block_woocommerce/single-product', array( $this, 'add_product_type_class_to_block' ), 10, 2 );
@@ -187,6 +188,17 @@ class WC_Accommodation_Bookings_Plugin {
 	public function register_readiness_ability() {
 		require_once WC_ACCOMMODATION_BOOKINGS_INCLUDES_PATH . 'class-wc-accommodation-booking-readiness-ability.php';
 		WC_Accommodation_Booking_Readiness_Ability::register();
+	}
+
+	/**
+	 * Expose nightly charges through the Abilities API.
+	 *
+	 * @since x.x.x
+	 * @return void
+	 */
+	public function register_quote_ability() {
+		require_once WC_ACCOMMODATION_BOOKINGS_INCLUDES_PATH . 'class-wc-accommodation-booking-quote-ability.php';
+		WC_Accommodation_Booking_Quote_Ability::register();
 	}
 
 	/**

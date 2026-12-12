@@ -14,6 +14,144 @@ class Accommodation_Rates_Test extends WP_UnitTestCase {
 	// phpcs:disable Squiz.Commenting.FunctionComment -- PHPUnit method names describe the contract under test.
 
 	/**
+	 * The spring clock change still bills two local nights, excluding checkout.
+	 */
+	public function test_stay_quote_explains_the_storefront_charge() {
+		update_option( 'timezone_string', 'Europe/Paris' );
+		$year      = (int) gmdate( 'Y' ) + 1;
+		$sunday    = new DateTimeImmutable( 'last Sunday of March ' . $year );
+		$arrival   = $sunday->modify( '-1 day' );
+		$departure = $sunday->modify( '+1 day' );
+		$resource  = self::factory()->post->create(
+			array(
+				'post_type'   => 'bookable_resource',
+				'post_status' => 'publish',
+			)
+		);
+		$product   = accommodation_test_room(
+			array(
+				'min_duration'         => 2,
+				'has_resources'        => true,
+				'resources_assignment' => 'customer',
+				'resource_ids'         => array( $resource ),
+				'resource_base_costs'  => array( $resource => '5' ),
+				'resource_block_costs' => array( $resource => '10' ),
+				'pricing'              => array(
+					$this->custom_rate( $sunday->format( 'Y-m-d' ), 'plus', 50 ),
+					$this->custom_rate( $departure->format( 'Y-m-d' ), 'plus', 90 ),
+				),
+			)
+		);
+		$input     = array(
+			'product_id'  => $product->get_id(),
+			'resource_id' => $resource,
+			'arrival'     => $arrival->format( 'Y-m-d' ),
+			'departure'   => $departure->format( 'Y-m-d' ),
+		);
+		$data      = wc_bookings_get_posted_data(
+			array(
+				'wc_bookings_field_start_date_year'  => $year,
+				'wc_bookings_field_start_date_month' => $arrival->format( 'm' ),
+				'wc_bookings_field_start_date_day'   => $arrival->format( 'd' ),
+				'wc_bookings_field_duration'         => 2,
+				'wc_bookings_field_resource'         => $resource,
+			),
+			$product
+		);
+		$cost      = WC_Bookings_Cost_Calculation::calculate_booking_cost( $data, $product );
+		$this->assertNotWPError( $cost );
+		$this->assertSame( 275.0, (float) $cost );
+		$ability = wp_get_ability( 'woocommerce-accommodation-bookings/explain-stay-quote' );
+		$this->assertInstanceOf( WP_Ability::class, $ability );
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'customer' ) ) );
+		$this->assertWPError( $ability->execute( $input ) );
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'shop_manager' ) ) );
+		$created = did_action( 'woocommerce_new_booking' );
+		$rules   = $product->get_effective_stay_rules();
+		$quote   = $ability->execute( $input );
+		$this->assertNotWPError( $quote );
+		$this->assertSame( 2, $quote['nights'] );
+		$this->assertSame( array( $input['arrival'], $sunday->format( 'Y-m-d' ) ), array_column( $quote['charges'], 'date' ) );
+		$this->assertSame( array( 110.0, 160.0 ), array_column( $quote['charges'], 'rate' ) );
+		$this->assertSame( array( null, 1 ), array_column( $quote['charges'], 'rule' ) );
+		$this->assertSame( 5.0, $quote['base_cost'] );
+		$this->assertSame( get_woocommerce_currency(), $quote['currency'] );
+		$this->assertSame( (float) $cost, $quote['total'] );
+		$this->assertSame( 0.0, $quote['unexplained_difference'] );
+		$this->assertWPError( $ability->execute( array( 'departure' => $sunday->format( 'Y-m-d' ) ) + $input ) );
+		$this->assertWPError( $ability->execute( array( 'resource_id' => $product->get_id() ) + $input ) );
+
+		$adjust = static function ( $total ) {
+			return $total + 7.5;
+		};
+		add_filter( 'woocommerce_bookings_calculated_booking_cost', $adjust );
+		try {
+			$adjusted = $ability->execute( $input );
+			$this->assertSame( 282.5, $adjusted['total'] );
+			$this->assertSame( 7.5, $adjusted['unexplained_difference'] );
+		} finally {
+			remove_filter( 'woocommerce_bookings_calculated_booking_cost', $adjust );
+		}
+		$this->assertSame( $created, did_action( 'woocommerce_new_booking' ) );
+		$this->assertSame( $rules, wc_get_product( $product->get_id() )->get_effective_stay_rules() );
+
+		$booking = new WC_Booking();
+		$booking->set_product_id( $product->get_id() );
+		$booking->set_resource_id( $resource );
+		$booking->set_start( $data['_start_date'] );
+		$booking->set_end( $data['_end_date'] );
+		$booking->set_status( 'confirmed' );
+		$booking->save();
+		$this->assertWPError( $ability->execute( $input ) );
+	}
+
+	/**
+	 * Automatically assigned rooms contribute both one-off and nightly costs.
+	 */
+	public function test_stay_quote_uses_the_room_assigned_by_bookings() {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'shop_manager' ) ) );
+		$resource = self::factory()->post->create(
+			array(
+				'post_type'   => 'bookable_resource',
+				'post_status' => 'publish',
+			)
+		);
+		$product  = accommodation_test_room(
+			array(
+				'has_resources'        => true,
+				'resources_assignment' => 'automatic',
+				'resource_ids'         => array( $resource ),
+				'resource_base_costs'  => array( $resource => '8' ),
+				'resource_block_costs' => array( $resource => '12' ),
+			)
+		);
+		$input    = array(
+			'product_id' => $product->get_id(),
+			'arrival'    => gmdate( 'Y-m-d', strtotime( '+30 days' ) ),
+			'departure'  => gmdate( 'Y-m-d', strtotime( '+31 days' ) ),
+		);
+		$ability  = wp_get_ability( 'woocommerce-accommodation-bookings/explain-stay-quote' );
+		$quote    = $ability->execute( $input );
+		$this->assertNotWPError( $quote );
+		$this->assertSame( 120.0, $quote['total'] );
+		$this->assertSame( 8.0, $quote['base_cost'] );
+		$this->assertSame( 12.0, $quote['charges'][0]['resource_charge'] );
+		$this->assertSame( 0.0, $quote['unexplained_difference'] );
+
+		$invalid = static function () {
+			return null;
+		};
+		foreach ( array( 'woocommerce_bookings_calculated_booking_cost', 'woocommerce_booking_form_get_posted_data' ) as $hook ) {
+			add_filter( $hook, $invalid );
+			try {
+				$this->assertWPError( $ability->execute( $input ) );
+			} finally {
+				remove_filter( $hook, $invalid );
+			}
+		}
+	}
+
+	/**
 	 * A stored rule shows as its nightly cost, and saving the panel keeps that cost.
 	 *
 	 * @dataProvider stored_rules
