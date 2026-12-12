@@ -153,7 +153,8 @@ class Accommodation_Stay_Readiness_Ability_Test extends WP_UnitTestCase {
 		}
 		$this->assertTrue( $result['ready'] );
 		$this->assertNull( $result['stay']['setting'] );
-		if ( wp_has_ability( 'woocommerce-bookings/explain-blocked-slot' ) ) {
+		if ( class_exists( 'WC_Bookings_Slot_Explanation_Ability' ) ) {
+			$this->assertTrue( wp_has_ability( 'woocommerce-bookings/explain-blocked-slot' ) );
 			$this->assertCount( 1, $forwarded );
 			$this->assertSame( $product->get_id(), $forwarded[0]['product_id'] );
 			$this->assertSame( $arrival . 'T15:30:00', $forwarded[0]['start_time'] );
@@ -163,6 +164,29 @@ class Accommodation_Stay_Readiness_Ability_Test extends WP_UnitTestCase {
 			$this->assertSame( 'capacity', $result['stay']['reason'] );
 			$this->assertSame( gmdate( 'Y-m-d', strtotime( '+4 days' ) ) . 'T15:30:00', $result['stay']['next_arrival'] );
 			$this->assertSame( gmdate( 'Y-m-d', strtotime( '+6 days' ) ) . 'T10:15:00', $result['stay']['next_departure'] );
+
+			// WordPress 7.1 allows providers to short-circuit execution.
+			if ( class_exists( 'WP_Filter_Sentinel' ) ) {
+				$invalid = static function ( $pre, $name ) {
+					return 'woocommerce-bookings/explain-blocked-slot' === $name ? array() : $pre;
+				};
+				add_filter( 'wp_pre_execute_ability', $invalid, 10, 2 );
+				try {
+					$error = $ability->execute(
+						array(
+							'product_id'  => $product->get_id(),
+							'arrival'     => $arrival,
+							'departure'   => $departure,
+							'resource_id' => $resource_id,
+						)
+					);
+					$this->assertWPError( $error );
+					$this->assertSame( 'woocommerce_accommodation_invalid_availability', $error->get_error_code() );
+					$this->assertSame( 503, $error->get_error_data()['status'] );
+				} finally {
+					remove_filter( 'wp_pre_execute_ability', $invalid, 10 );
+				}
+			}
 		} else {
 			$this->assertSame( array(), $forwarded );
 			$this->assertNull( $result['stay']['available'] );
