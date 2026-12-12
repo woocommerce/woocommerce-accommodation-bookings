@@ -77,7 +77,7 @@ class Accommodation_Rates_Test extends WP_UnitTestCase {
 		$this->assertSame( 5.0, $quote['base_cost'] );
 		$this->assertSame( get_woocommerce_currency(), $quote['currency'] );
 		$this->assertSame( (float) $cost, $quote['total'] );
-		$this->assertSame( (float) wc_get_price_to_display( $product, array( 'price' => $cost ) ), $quote['display_total'] );
+		$this->assertSame( (float) $cost, $quote['display_total'] );
 		$this->assertSame( 0.0, $quote['unexplained_difference'] );
 		$this->assertWPError( $ability->execute( array( 'departure' => $sunday->format( 'Y-m-d' ) ) + $input ) );
 		$this->assertWPError( $ability->execute( array( 'resource_id' => $product->get_id() ) + $input ) );
@@ -156,6 +156,49 @@ class Accommodation_Rates_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A shop showing tax-inclusive prices can display more than the Bookings cost.
+	 */
+	public function test_stay_quote_reports_the_tax_inclusive_storefront_total() {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'shop_manager' ) ) );
+		update_option( 'woocommerce_calc_taxes', 'yes' );
+		update_option( 'woocommerce_prices_include_tax', 'no' );
+		update_option( 'woocommerce_tax_display_shop', 'incl' );
+		WC_Tax::_insert_tax_rate(
+			array(
+				'tax_rate'          => '20.0000',
+				'tax_rate_name'     => 'VAT',
+				'tax_rate_priority' => 1,
+			)
+		);
+		$product = accommodation_test_room(
+			array(
+				'tax_status'                 => 'taxable',
+				'has_persons'                => true,
+				'max_persons'                => 5,
+				'has_person_cost_multiplier' => true,
+			)
+		);
+		$input   = array(
+			'product_id' => $product->get_id(),
+			'arrival'    => gmdate( 'Y-m-d', strtotime( '+30 days' ) ),
+			'departure'  => gmdate( 'Y-m-d', strtotime( '+31 days' ) ),
+			'persons'    => array( 0 => 2 ),
+		);
+		$ability = wp_get_ability( 'woocommerce-accommodation-bookings/explain-stay-quote' );
+		$quote   = $ability->execute( $input );
+		$this->assertNotWPError( $quote );
+		$this->assertSame( 200.0, $quote['total'] );
+		$this->assertSame( 240.0, $quote['display_total'] );
+
+		$product->set_pricing( array( $this->custom_rate( $input['arrival'], 'minus', 110 ) ) );
+		$product->save();
+		$free = $ability->execute( $input );
+		$this->assertSame( 0.0, $free['total'] );
+		$this->assertSame( 20.0, $free['price_floor_adjustment'] );
+		$this->assertSame( 0.0, $free['unexplained_difference'] );
+	}
+
+	/**
 	 * A multi-night rule changes the entire stay's base cost only once.
 	 */
 	public function test_stay_quote_explains_a_single_charge_across_two_nights() {
@@ -207,7 +250,8 @@ class Accommodation_Rates_Test extends WP_UnitTestCase {
 		$person  = new WC_Product_Booking_Person_Type();
 		$person->set_parent_id( $product->get_id() );
 		$person->set_name( 'Adult' );
-		$person->set_block_cost( 20 );
+		update_option( 'woocommerce_price_decimal_sep', ',' );
+		$person->set_block_cost( '12,50' );
 		$person->save();
 		$input   = array(
 			'product_id' => $product->get_id(),
@@ -218,8 +262,8 @@ class Accommodation_Rates_Test extends WP_UnitTestCase {
 		$ability = wp_get_ability( 'woocommerce-accommodation-bookings/explain-stay-quote' );
 		$quote   = $ability->execute( $input );
 		$this->assertNotWPError( $quote );
-		$this->assertSame( 305.0, $quote['total'] );
-		$this->assertSame( array( 140.0, 165.0 ), array_column( $quote['charges'], 'rate' ) );
+		$this->assertSame( 275.0, $quote['total'] );
+		$this->assertSame( array( 125.0, 150.0 ), array_column( $quote['charges'], 'rate' ) );
 		$this->assertSame( array( null, 2 ), array_column( $quote['charges'], 'rule' ) );
 		$this->assertSame( 0.0, $quote['unexplained_difference'] );
 		$this->assertWPError( $ability->execute( array( 'persons' => array( $product->get_id() => 2 ) ) + $input ) );

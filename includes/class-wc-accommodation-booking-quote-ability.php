@@ -63,6 +63,7 @@ class WC_Accommodation_Booking_Quote_Ability {
 						'base_cost'              => $amount,
 						'total'                  => $amount,
 						'display_total'          => $amount,
+						'price_floor_adjustment' => $amount,
 						'unexplained_difference' => $amount,
 						'charges'                => array(
 							'type'  => 'array',
@@ -165,8 +166,8 @@ class WC_Accommodation_Booking_Quote_Ability {
 		$multiplier = $persons && $product->get_has_person_cost_multiplier() ? array_sum( $persons ) : 1;
 		foreach ( $persons && $product->has_person_types() ? $product->get_person_types() : array() as $person ) {
 			$count       = $persons[ $person->get_id() ] ?? 0;
-			$guest_base += max( 0.0, (float) $person->get_cost() ) * $count;
-			$guest_rate += max( 0.0, (float) $person->get_block_cost() ) * $count;
+			$guest_base += max( 0.0, (float) wc_format_decimal( $person->get_cost() ) ) * $count;
+			$guest_rate += max( 0.0, (float) wc_format_decimal( $person->get_block_cost() ) ) * $count;
 		}
 		if ( ! $product->get_has_person_cost_multiplier() ) {
 			$base      += $guest_base;
@@ -177,10 +178,15 @@ class WC_Accommodation_Booking_Quote_Ability {
 
 		// Bookings omits inactive rates when building the cost rules.
 		$positions = array();
-		foreach ( array_values( $product->get_pricing( 'edit' ) ) as $position => $row ) {
+		$position  = 0;
+		foreach ( $product->get_pricing( 'edit' ) as $row ) {
+			if ( ! is_array( $row ) || ! is_string( $row['type'] ?? null ) || '' === $row['type'] ) {
+				continue;
+			}
 			if ( ! empty( $row['cost'] ) || ! empty( $row['base_cost'] ) ) {
 				$positions[] = $position;
 			}
+			++$position;
 		}
 		$costs = $product->get_costs();
 		if ( count( $positions ) !== count( $costs ) || $product->get_pricing() !== $product->get_pricing( 'edit' ) ) {
@@ -224,7 +230,10 @@ class WC_Accommodation_Booking_Quote_Ability {
 			);
 		}
 
-		$base = ( $base + $room_base ) * $multiplier + $guest_base;
+		// Bookings floors the booking price at zero before adding separate guest charges.
+		$base       = ( $base + $room_base ) * $multiplier + $guest_base;
+		$subtotal   = $base + array_sum( array_column( $charges, 'rate' ) );
+		$adjustment = max( 0.0, $guest_base + $guest_rate * $nights - $subtotal );
 		return array(
 			'arrival'                => $input['arrival'],
 			'departure'              => $input['departure'],
@@ -234,7 +243,8 @@ class WC_Accommodation_Booking_Quote_Ability {
 			'charges'                => $charges,
 			'total'                  => (float) $total,
 			'display_total'          => (float) wc_get_price_to_display( $product, array( 'price' => $total ) ),
-			'unexplained_difference' => round( $total - $base - array_sum( array_column( $charges, 'rate' ) ), wc_get_price_decimals() ),
+			'price_floor_adjustment' => $adjustment,
+			'unexplained_difference' => round( $total - $subtotal - $adjustment, wc_get_price_decimals() ),
 		);
 	}
 
