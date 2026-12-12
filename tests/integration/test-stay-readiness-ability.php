@@ -58,6 +58,24 @@ class Accommodation_Stay_Readiness_Ability_Test extends WP_UnitTestCase {
 		$this->assertSame( 'check_in', $invalid_arrival['stay']['setting'] );
 		$this->assertSame( '15:30', $invalid_arrival['rules']['check_in'] );
 
+		$late = $ability->execute(
+			$input + array(
+				'arrival'   => $day,
+				'departure' => gmdate( 'Y-m-d', strtotime( '+4 days' ) ) . 'T11:00',
+			)
+		);
+		$this->assertFalse( $late['stay']['available'] );
+		$this->assertSame( 'check_out', $late['stay']['setting'] );
+
+		$long = $ability->execute(
+			$input + array(
+				'arrival'   => $day,
+				'departure' => gmdate( 'Y-m-d', strtotime( '+' . ( $ready['rules']['max_nights'] + 1 ) . ' days', strtotime( $day ) ) ),
+			)
+		);
+		$this->assertFalse( $long['stay']['available'] );
+		$this->assertSame( 'max_nights', $long['stay']['setting'] );
+
 		$product->set_status( 'draft' );
 		$product->save();
 		$result = $ability->execute( $input );
