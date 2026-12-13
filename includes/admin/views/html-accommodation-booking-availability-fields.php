@@ -3,7 +3,7 @@
  * Display accommodation booking availability fields.
  *
  * @package woocommerce-accommodation-bookings
- * @var array $availability The availability data.
+ * @var array<string, mixed> $availability The availability data.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
