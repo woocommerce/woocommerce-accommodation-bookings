@@ -21,7 +21,7 @@ jobs:
           actions: write
           id-token: write
           vulnerability-alerts: read
-        uses: woocommerce/.github/.github/workflows/plugin-cron-ci-private-deps.yml@fd36d7eea88c760226b6d2ae97a65e2c1737e95c # shared @ 2026-12-09
+        uses: woocommerce/.github/.github/workflows/plugin-cron-ci-private-deps.yml@e862b6fe5c0c04e3040611cd9b41b407b2deed24 # shared @ 2026-12-13
         with:
           slack-channel: '#team-somewherewarm-ci'
         secrets:
