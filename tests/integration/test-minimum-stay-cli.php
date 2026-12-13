@@ -27,7 +27,7 @@ class Accommodation_Minimum_Stay_CLI_Test extends WP_UnitTestCase {
 	public function test_selected_minimum_stays() {
 		require_once dirname( __DIR__, 2 ) . '/includes/class-wc-accommodation-bookings-cli.php';
 		$first   = accommodation_test_room();
-		$second  = accommodation_test_room();
+		$second  = accommodation_test_room( array( 'min_duration' => 0 ) );
 		$other   = accommodation_test_room();
 		$day     = gmdate( 'Y-m-d', strtotime( '+12 days' ) );
 		$changes = array();
@@ -54,10 +54,11 @@ class Accommodation_Minimum_Stay_CLI_Test extends WP_UnitTestCase {
 		$this->assertSame( array( 'preview', 'preview' ), array_column( $preview, 'status' ) );
 		$this->assertSame( 1, $preview[0]['result']['saved'] );
 		$this->assertSame( 'default', $preview[0]['result']['source'] );
+		$this->assertSame( 0, $preview[1]['result']['saved'] );
 		$this->assertSame( 'product', $preview[1]['result']['source'] );
 		$this->assertSame( 'store_default', $preview[1]['result']['rules']['check_in_source'] );
 		$this->assertFalse( $preview[0]['result']['stays'][0]['after']['sellable'] );
-		$this->assertSame( 1, (int) get_post_meta( $second->get_id(), '_wc_booking_min_duration', true ) );
+		$this->assertSame( 0, (int) get_post_meta( $second->get_id(), '_wc_booking_min_duration', true ) );
 		foreach ( $preview as $index => $row ) {
 			$changes[ $index ]['version'] = $row['result']['version'];
 		}
