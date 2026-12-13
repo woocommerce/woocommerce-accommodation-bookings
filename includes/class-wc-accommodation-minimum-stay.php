@@ -71,7 +71,10 @@ class WC_Accommodation_Minimum_Stay {
 							'changed'    => array( 'type' => 'boolean' ),
 							'boundary'   => array( 'type' => 'object' ),
 						) : array(
-							'saved'         => $positive,
+							'saved'         => array(
+								'type'    => 'integer',
+								'minimum' => 0,
+							),
 							'proposed'      => $positive,
 							'source'        => array( 'type' => 'string' ),
 							'catalog_price' => array( 'type' => 'object' ),
