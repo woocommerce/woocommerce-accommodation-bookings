@@ -1,6 +1,6 @@
 <?php
 /**
- * WP-CLI audit for saved accommodation settings.
+ * WP-CLI commands for accommodation settings.
  *
  * @package WooCommerceAccommodationBookings
  */
@@ -8,16 +8,16 @@
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Report stay configuration without changing products or resources.
+ * Audit stay configuration and apply reviewed minimum stays.
  *
- * @version 1.5.0
+ * @version x.x.x
  */
 class WC_Accommodation_Bookings_CLI {
 	private const PRODUCTS_PER_PAGE = 25;
 	private const RATE_LIMIT        = 100;
 
 	/**
-	 * Register the read-only CLI command.
+	 * Register accommodation commands.
 	 *
 	 * @since 1.5.0
 	 * @return void
@@ -32,6 +32,121 @@ class WC_Accommodation_Bookings_CLI {
 				'synopsis'  => '[--product-id=<id>] [--page=<page>]',
 			)
 		);
+		WP_CLI::add_command( // @phpstan-ignore class.notFound (WP-CLI only.)
+			'wc accommodation-bookings minimum-stay',
+			array( self::class, 'minimum_stay' ),
+			array(
+				'shortdesc' => 'Preview or apply minimum stays for up to 25 selected properties.',
+				'longdesc'  => 'Set --user and pass a JSON list of product_id, arrival (YYYY-MM-DD), min_nights and optional resource_id and persons. To approve, add the returned version to each input row and repeat with --apply. Each line is a separate JSON outcome. Any failure exits with status 1. Apply as the same user. A stale approval exits 1 without writing that row. Preview again after a save, omitting --apply. Preview ignores old versions.',
+				'synopsis'  => '--changes=<json> [--apply]',
+			)
+		);
+	}
+
+	/**
+	 * Print an outcome for each selected property, including partial failures.
+	 *
+	 * @since x.x.x
+	 * @param string[]                  $args Positional arguments.
+	 * @param array<string,string|bool> $options Named options.
+	 * @return void
+	 */
+	public static function minimum_stay( $args, $options ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundBeforeLastUsed -- WP-CLI callback signature.
+		$json    = trim( (string) $options['changes'] );
+		$changes = json_decode( $json, true );
+		if ( ! is_array( $changes ) || '[' !== substr( $json, 0, 1 ) ) {
+			WP_CLI::error( '--changes must be a JSON list.' ); // @phpstan-ignore class.notFound (WP-CLI only.)
+			return;
+		}
+		$rows = self::review_stays( $changes, ! empty( $options['apply'] ) );
+		if ( is_wp_error( $rows ) ) {
+			WP_CLI::error( $rows->get_error_message() ); // @phpstan-ignore class.notFound (WP-CLI only.)
+			return;
+		}
+		$failed = false;
+		foreach ( $rows as $row ) {
+			WP_CLI::line( (string) wp_json_encode( $row ) ); // @phpstan-ignore class.notFound (WP-CLI only.)
+			$failed = $failed || isset( $row['error'] );
+		}
+		if ( $failed ) {
+			WP_CLI::halt( 1 ); // @phpstan-ignore class.notFound (WP-CLI only.)
+		}
+	}
+
+	/**
+	 * Check selection before writing, then use each ability's permission, schema and approval checks.
+	 *
+	 * @internal
+	 * @since x.x.x
+	 * @param mixed $changes Explicit JSON list of properties.
+	 * @param bool  $apply Apply reviewed changes.
+	 * @return Generator<int,array<string,mixed>>|WP_Error
+	 */
+	public static function review_stays( $changes, $apply ) {
+		if ( ! get_current_user_id() ) {
+			return new WP_Error( 'stay_user', 'Set --user to a property editor.' );
+		}
+		$invalid = new WP_Error( 'stay_selection', 'Select between 1 and 25 unique property IDs.' );
+		if ( ! is_array( $changes ) || ! $changes || count( $changes ) > self::PRODUCTS_PER_PAGE ) {
+			return $invalid;
+		}
+		$ids = array();
+		foreach ( $changes as $change ) {
+			$id = $change['product_id'] ?? null;
+			if ( ! is_int( $id ) || $id < 1 || isset( $ids[ $id ] ) ) {
+				return $invalid;
+			}
+			$ids[ $id ] = true;
+		}
+		$ability = wp_get_ability( 'woocommerce-accommodation-bookings/' . ( $apply ? 'apply' : 'preview' ) . '-minimum-stay' );
+		if ( ! $ability ) {
+			return new WP_Error( 'stay_unavailable', 'Minimum stay reviews are unavailable.' );
+		}
+		return self::outcomes( $changes, $ability, $apply );
+	}
+
+	/**
+	 * Emit completed rows before running the next property's filters.
+	 *
+	 * @param array<int,array<string,mixed>> $changes Prechecked selection.
+	 * @param WP_Ability                     $ability Preview or apply.
+	 * @param bool                           $apply Apply reviewed changes.
+	 * @return Generator<int,array<string,mixed>>
+	 */
+	private static function outcomes( $changes, $ability, $apply ) {
+		foreach ( $changes as $change ) {
+			$row = array( 'product_id' => $change['product_id'] );
+			if ( ! $apply ) {
+				unset( $change['version'] );
+			}
+			try {
+				$result = $ability->execute( $change );
+				if ( is_wp_error( $result ) ) {
+					$row['status'] = $result->get_error_code();
+					$row['error']  = $result->get_error_message();
+					if ( ! $apply && 'stay_filtered' === $row['status'] ) {
+						$room = wc_get_product( $change['product_id'] );
+						if ( $room instanceof WC_Product_Accommodation_Booking ) {
+							$row['result'] = array(
+								'saved'     => (int) $room->get_min_duration( 'edit' ),
+								'effective' => (int) $room->get_min_duration(),
+								'proposed'  => $change['min_nights'],
+								'source'    => 'filter',
+								'read_only' => true,
+							);
+						}
+					}
+				} else {
+					$row['status'] = $apply ? ( $result['changed'] ? 'applied' : 'unchanged' ) : 'preview';
+					$row['result'] = $result;
+				}
+			} catch ( Throwable $exception ) {
+				// An extension may throw even after the property was saved.
+				$row['status'] = 'stay_interrupted';
+				$row['error']  = 'Review interrupted. Check the saved minimum before retrying.';
+			}
+			yield $row;
+		}
 	}
 
 	/**
