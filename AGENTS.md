@@ -23,7 +23,13 @@ The plugin header requires PHP 7.4+, WordPress 7.0+, and WooCommerce 11.2+. Chec
 
 ## Commands
 
-Script names follow WooCommerce core (`plugins/woocommerce/package.json`), and pnpm and Composer use the same names. Arguments after the script name reach the underlying tool. `pnpm run lint` runs the static checks of pull request CI except PHPStan: `check:php` (the PHP gate CI runs) and, where the plugin has them, the JavaScript and Markdown checks. `pnpm run test` runs `test:php` and, where the plugin has them, the JavaScript and build tests. Run `pnpm run lint:php` for the full PHPCS report, `pnpm run lint:php:fix` to fix what PHPCS can, `pnpm run lint:php:syntax` for syntax checks, `pnpm run phpstan` for static analysis and `pnpm run test:php` for every PHPUnit suite that pull request CI runs. `pnpm run test:php:env` runs PHPUnit in the running tests site. `pnpm run build:zip` packages the current checkout as `deploy/<plugin-slug>.zip`, after `pnpm run build` in plugins with a build step. `env:start`, `env:stop`, `env:restart` and `env:destroy` are WooCommerce core's short forms of the `env:dev:*` commands. Install the tools in the [prerequisites](README.md#prerequisites) first.
+Install the tools in the [prerequisites](README.md#prerequisites) first. Pass tool arguments to individual scripts, such as `pnpm run lint:php`.
+
+- `pnpm run lint` runs `check:php`, `check:js` and `lint:md:docs`. Run `pnpm run phpstan` separately. For PHP, use `pnpm run lint:php` for the full PHPCS report, `pnpm run lint:php:fix` for fixes and `pnpm run lint:php:syntax` for syntax checks.
+- `pnpm run test` runs `test:php` and `test:build`. `pnpm run test:php:env` runs PHPUnit in the running tests site. Run the separate PR integration suite with a dedicated test database and the private plugins as described below.
+- CI also checks workflow syntax and spelling. CI collects PHP coverage on the PHP 8.4 unit and integration legs.
+
+`pnpm run build:zip` packages the current checkout as `deploy/<plugin-slug>.zip`, after `pnpm run build` in plugins with a build step. `env:start`, `env:stop`, `env:restart` and `env:destroy` are WooCommerce core's short forms of the `env:dev:*` commands.
 
 ### Setup and assets
 
@@ -67,7 +73,7 @@ composer test:php:isolated   # tests/isolated: changelog formatter round-trip, n
 
 `phpunit.xml` loads `tests/phpunit/bootstrap.php`, which loads Composer dependencies and defines a stub `WC_VERSION`. Each test initializes Brain Monkey before loading the plugin code it exercises. Use the integration or browser suites for behavior that requires a real WooCommerce or Bookings runtime.
 
-These suites and the integration suite (`tests/integration/README.md`, with its own WordPress install and database) run on the host by default, and you can run the database-free unit suite in the tests site with `pnpm run test:php:env`. CI runs the integration suite (`composer test:integration`) in Cron CI and manual runs, with the latest Bookings and Product Add-Ons releases (`config.woo.integration` and `privatePlugins`).
+Ready same-repository PRs with PHP changes, Cron CI and manual runs also run `test:php:integration`. Follow the [integration setup](tests/integration/README.md) to install WordPress, WooCommerce, Bookings and Product Add-Ons on the host with a dedicated test database. Set the documented `ACCOM_TEST_DB_*` variables, authenticate `gh` and use `./tests/bin/setup-integration.sh` with the documented versions, then `./tests/bin/run-integration.sh <directory>`. With `WP_TESTS_DIR`, `WC_DIR`, `BOOKINGS_DIR` and `ADDONS_DIR` already set, run `pnpm run test:php:integration` directly.
 
 ### wp-env
 
@@ -182,7 +188,7 @@ Composer installs `woocommerce/extension-changelogger` as a development dependen
 
 The standard caller workflows in `.github/workflows/` and the common `bin/` scripts are shared across the extension repositories. Extensions that run E2E share `bin/e2e.sh`. Some extensions have additional workflows for build previews, snapshots, or other repo-specific checks. Keep shared tooling in sync across its callers. The following settings and files vary by extension.
 
-- `package.json` `config.woo`. `bin/woo-config.schema.json` documents every key, `bash bin/woo-config.sh` validates the object against it and prints it with every default applied, and the shared files read it only through that script. It holds the plugin slug (default: the `package.json` name), the capabilities (`js`, `jsTests`, `buildTests`, `e2e`, `phpunit`, `isolated`, `integration`, `qit`, `pluginCheck`), the ZIP settings, the version strings in `versionPatterns`, the Plugin Check settings, the PHPUnit legs, the private plugins and the release target.
+- `package.json` `config.woo`. The [packaged schema](https://github.com/woocommerce/woocommerce/blob/ab5dbabc83be66f4e1c338c0c240a348ad2f8dcb/packages/js/extension-tooling/bin/woo-config.schema.json) documents every key. Run the [local reader](bin/woo-config.sh) with `bash bin/woo-config.sh` to validate the configuration and print it with defaults applied. It holds the plugin slug (default: the `package.json` name), the capabilities (`js`, `jsTests`, `buildTests`, `e2e`, `phpunit`, `isolated`, `integration`, `qit`, `pluginCheck`), the ZIP settings, the version strings in `versionPatterns`, the Plugin Check settings, the PHPUnit legs, the private plugins and the release target.
 - The data files the shared files read: `exclude.lst`, `.github/paths-filter.yml`, `.github/product-filter.yml`, `.wp-env*.json`, the PHPCS and PHPStan configs, and the tests.
 - The package scripts the workflows call by name: `build`, `build:zip`, `check:js`, `lint:md:docs`, `test:js`, `test:build`, `test:e2e`, `test:e2e:install`, `wp-env:e2e` and `env:test:e2e:seed`, plus Composer's `check:php`, `phpstan`, `test:php:unit` and `test:php:isolated`.
 - Hooks in `bin/hooks/`, which shared files run when they exist: `e2e-prepare.sh` at the end of `bin/e2e.sh prepare`, `build-zip-stage.sh <folder>` on the staged ZIP folder, `package-check.sh <zip>` on the built ZIP in CI, `php-lint.sh` after `composer check:php` in CI, `php-tests.sh` after each PHPUnit leg, and `php-tests-provision.sh` for PHPUnit legs with `"provision": "hook"`.
