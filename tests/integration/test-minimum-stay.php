@@ -11,6 +11,22 @@
  * @version x.x.x
  */
 class Accommodation_Minimum_Stay_Test extends WP_UnitTestCase {
+	/** A previously saved zero can be reviewed, but a new minimum must be positive. */
+	public function test_zero_saved_minimum() {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'shop_manager' ) ) );
+		$room    = accommodation_test_room( array( 'min_duration' => 0 ) );
+		$preview = wp_get_ability( 'woocommerce-accommodation-bookings/preview-minimum-stay' );
+		$input   = array(
+			'product_id' => $room->get_id(),
+			'arrival'    => gmdate( 'Y-m-d', strtotime( '+12 days' ) ),
+			'min_nights' => 3,
+		);
+		$this->assertWPError( $preview->execute( array( 'min_nights' => 0 ) + $input ) );
+		$review = $preview->execute( $input );
+		$this->assertNotWPError( $review );
+		$this->assertSame( 0, $review['saved'] );
+	}
+
 	/** Preview, deny, commit and check the same dates through the storefront quote. */
 	public function test_minimum_stay_approval() {
 		$product = accommodation_test_room();
