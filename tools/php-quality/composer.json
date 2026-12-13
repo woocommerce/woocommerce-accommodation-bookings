@@ -6,7 +6,7 @@
     "require-dev": {
         "dave-liddament/sarb": "1.10.0",
         "dealerdirect/phpcodesniffer-composer-installer": "1.2.1",
-        "phpcompatibility/php-compatibility": "dev-develop#8daeec54772a592ad369be23ae02ed593c71e7f1"
+        "phpcompatibility/php-compatibility": "10.0.0-alpha2"
     },
     "config": {
         "platform": {
