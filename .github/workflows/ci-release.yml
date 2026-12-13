@@ -22,19 +22,19 @@ jobs:
     publish:
         name: Publish
         permissions:
-          actions: read
+          actions: write
           checks: read
           contents: write
+          id-token: write
           issues: write
           pull-requests: read
           statuses: read
-        uses: woocommerce/.github/.github/workflows/plugin-release.yml@6632e44345ab07acb17e3b330c20bc672de85ab7 # shared @ 2026-12-11
+        uses: woocommerce/.github/.github/workflows/plugin-release.yml@e862b6fe5c0c04e3040611cd9b41b407b2deed24 # shared @ 2026-12-13
         with:
           branch: ${{ inputs.branch }}
           publish-qit-package: true
           slack-channel: '#team-somewherewarm-releases'
         secrets:
-          ORG_DOWNLOADS: ${{ secrets.ORG_DOWNLOADS }}
           ORG_PARTNER_USER: ${{ secrets.ORG_PARTNER_USER }}
           ORG_PARTNER_SECRET: ${{ secrets.ORG_PARTNER_SECRET }}
           ORG_PARTNER_DEPLOY_SECRET: ${{ secrets.ORG_PARTNER_DEPLOY_SECRET }}

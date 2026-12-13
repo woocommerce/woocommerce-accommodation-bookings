@@ -2,7 +2,13 @@ name: Test the build
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened]
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - ready_for_review
+      - converted_to_draft
+      - edited
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
@@ -11,14 +17,75 @@ concurrency:
 permissions: {}
 
 jobs:
+  # CI and the preview verify the same ZIP. Drafts build their preview separately.
+  package:
+    if: github.event.pull_request.draft == false
+    permissions:
+      contents: read
+    uses: woocommerce/.github/.github/workflows/plugin-build-zip.yml@e862b6fe5c0c04e3040611cd9b41b407b2deed24 # shared @ 2026-12-13
+    with:
+      artifact-name: preview-candidate-zip
+
   preview:
+    needs: package
+    if: ${{ !cancelled() && (needs.package.result == 'success' || needs.package.result == 'skipped') }}
     permissions:
       actions: read
       contents: read
       pull-requests: write
-    uses: woocommerce/.github/.github/workflows/plugin-test-the-build.yml@254b0640b7f6c03c797bebd3a49075ddb43951f2 # shared @ 2026-11-17
+    uses: woocommerce/.github/.github/workflows/plugin-test-the-build.yml@e862b6fe5c0c04e3040611cd9b41b407b2deed24 # shared @ 2026-12-13
     with:
       plugin-slug: woocommerce-accommodation-bookings
       playground-files: |
         tests/playground/preview.php
         tests/playground/setup.php
+      pr-candidate: ${{ needs.package.result == 'success' && toJSON(needs.package.outputs) || '' }}
+
+  # Change detection, lint, PHPStan, PHPUnit, the production ZIP, Plugin Check and E2E, each
+  # gated on config.woo and on the files that changed (.github/paths-filter.yml and
+  # .github/product-filter.yml). Its `Check results` job fails when an applicable check did
+  # not pass, and on drafts.
+  ci:
+    name: CI
+    needs: package
+    if: ${{ !cancelled() }}
+    permissions:
+      contents: read
+      actions: write
+      id-token: write
+      pull-requests: read
+    uses: woocommerce/.github/.github/workflows/plugin-pr-ci-private-deps.yml@e862b6fe5c0c04e3040611cd9b41b407b2deed24 # shared @ 2026-12-13
+    with:
+      pr-candidate: ${{ needs.package.result == 'success' && toJSON(needs.package.outputs) || '' }}
+      slack-channel: '#team-somewherewarm-ci'
+    secrets:
+      SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+
+  # Base-branch edits start a fresh run, so a non-trunk result cannot satisfy
+  # the trunk checks after a pull request is retargeted.
+  version-check:
+    name: Validate @version Tag
+    permissions:
+      contents: read
+    if: ${{ github.base_ref == 'trunk' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # Release bumps replace 'x.x.x' with the real version by design. Skip
+      # the step so the currently required job still reports its check name.
+      - uses: woocommerce/.github/actions/check-version@15d42fb30b57d39079902afb550d8a48751fa654 # extension-checks 1.0.0, matches composer.lock
+        if: ${{ !(github.event.pull_request.head.repo.full_name == github.repository && startsWith(github.event.pull_request.head.ref, 'release/')) }}
+
+  # Require both shared CI and version validation when applicable.
+  required:
+    name: Required checks
+    if: ${{ always() }}
+    needs: [ci, version-check]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - uses: woocommerce/.github/actions/check-pr-results@e862b6fe5c0c04e3040611cd9b41b407b2deed24 # shared @ 2026-12-13
+        with:
+          ci-result: ${{ needs.ci.result }}
+          version-result: ${{ needs.version-check.result }}

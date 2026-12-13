@@ -3,7 +3,7 @@ name: Changelog
 # Change files under changelog/ supply the release entries. The 'no changelog'
 # label waives the change-file requirement when an entry is unnecessary.
 #
-# This runs as its own workflow rather than a job in ci.yml so that adding or
+# This runs as its own workflow rather than a job in test-the-build.yml so that adding or
 # removing the 'no changelog' label re-runs the check on its own, without
 # replaying the whole pipeline.
 #
