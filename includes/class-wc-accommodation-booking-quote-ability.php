@@ -268,6 +268,7 @@ class WC_Accommodation_Booking_Quote_Ability {
 	/**
 	 * Check the filtered booking form still describes the requested nights.
 	 *
+	 * @internal
 	 * @since 1.6.0
 	 * @param mixed          $data      Filtered booking form.
 	 * @param string         $arrival   Local arrival date.
@@ -276,7 +277,7 @@ class WC_Accommodation_Booking_Quote_Ability {
 	 * @param array<int,int> $persons Requested guest counts.
 	 * @return bool
 	 */
-	private static function matches_stay( $data, $arrival, $departure, $nights, $persons ) {
+	public static function matches_stay( $data, $arrival, $departure, $nights, $persons ) {
 		if ( ! is_array( $data ) || ! is_array( $data['_persons'] ?? null ) ) {
 			return false;
 		}
