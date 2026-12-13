@@ -138,11 +138,22 @@ class Accommodation_Minimum_Stay_Test extends WP_UnitTestCase {
 		$person->set_parent_id( $typed->get_id() );
 		$person->set_name( 'Adult' );
 		$person->save();
+		$second = new WC_Product_Booking_Person_Type();
+		$second->set_parent_id( $typed->get_id() );
+		$second->set_name( 'Child' );
+		$second->save();
 		unset( $input['version'] );
 		$input['product_id'] = $typed->get_id();
 		$this->assertWPError( $preview->execute( $input ) );
-		$input['persons'] = array( $person->get_id() => 2 );
-		$this->assertNotWPError( $preview->execute( $input ) );
+		$input['persons'] = array(
+			$person->get_id() => 2,
+			$second->get_id() => 1,
+		);
+		$review           = $preview->execute( $input );
+		$this->assertNotWPError( $review );
+		$input['version'] = $review['version'];
+		$input['persons'] = array_reverse( $input['persons'], true );
+		$this->assertNotWPError( $apply->execute( $input ) );
 	}
 
 	/** Reprice, change defaults or book the selected resource between review and save. */
