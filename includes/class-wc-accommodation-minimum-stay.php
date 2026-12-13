@@ -140,6 +140,7 @@ class WC_Accommodation_Minimum_Stay {
 		if ( $product->has_persons() !== (bool) $persons ) {
 			return new WP_Error( 'stay_guests', __( 'Provide the applicable guest counts for this property.', 'woocommerce-accommodation-bookings' ), array( 'status' => 400 ) );
 		}
+		ksort( $persons );
 		$proposed = clone $product;
 		$proposed->set_min_duration( $minimum );
 		$saved = (int) $product->get_min_duration( 'edit' );
