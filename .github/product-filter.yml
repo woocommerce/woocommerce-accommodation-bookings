@@ -11,7 +11,7 @@ product:
   - '!tests/integration/!(fixtures.php)'
   - '!tests/integration/*/**/*'
   - '!tests/bin/**'
-  - '!phpunit.xml'
+  - '!phpunit.xml*'
   - '!phpunit-integration.xml'
   - '!**/*.md'
   - '!.markdownlintignore'

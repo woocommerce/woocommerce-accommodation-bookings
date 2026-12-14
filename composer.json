@@ -20,8 +20,7 @@
         "szepeviktor/phpstan-wordpress": "^2.0",
         "php-stubs/woocommerce-stubs": "^11.2",
         "yoast/phpunit-polyfills": "^1.1",
-        "automattic/jetpack-changelogger": "^6.0",
-        "brain/monkey": "^2.8"
+        "automattic/jetpack-changelogger": "^6.0"
     },
     "scripts": {
         "lint:php": [
@@ -49,13 +48,9 @@
         "phpstan": "bash bin/extension-tooling.sh phpstan analyse --configuration=phpstan.neon.dist --no-progress --memory-limit=2G",
         "test:php": [
             "Composer\\Config::disableProcessTimeout",
-            "@test:php:unit",
-            "@test:php:isolated"
+            "phpunit -c phpunit.xml.dist --fail-on-empty-test-suite"
         ],
-        "test:php:unit": [
-            "Composer\\Config::disableProcessTimeout",
-            "phpunit --fail-on-empty-test-suite"
-        ],
+        "test:php:unit": "@test:php",
         "test:php:isolated": [
             "Composer\\Config::disableProcessTimeout",
             "phpunit -c tests/isolated/phpunit.xml.dist --fail-on-empty-test-suite"

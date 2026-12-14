@@ -217,7 +217,9 @@
     "test:php:unit": "composer run test:php:unit --",
     "test:php:isolated": "composer run test:php:isolated --",
     "test:php:integration": "composer run test:php:integration --",
-    "test:php:env": "woo-extension-tooling phpunit direct phpunit.xml",
+    "test:php:env": "woo-extension-tooling phpunit run",
+    "test:php:env:setup": "woo-extension-tooling phpunit setup",
+    "test:php:env:help": "woo-extension-tooling phpunit help",
     "watch:build": "wp-scripts start",
     "lint:js:fix": "pnpm run lint:js --fix",
     "env:dev:start": "wp-env start",
@@ -235,6 +237,6 @@
     "check:php": "composer run check:php --",
     "lint": "pnpm run check:php && pnpm run check:js && pnpm run lint:md:docs",
     "test:build": "node --test bin/*.test.js",
-    "test": "pnpm run test:php && pnpm run test:build"
+    "test": "pnpm run test:php && pnpm run test:php:isolated && pnpm run test:build"
   }
 }
