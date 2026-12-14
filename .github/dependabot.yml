@@ -1,13 +1,14 @@
 version: 2
 updates:
-    # SHA-pinned Actions get no Dependabot security alerts, so these monthly
+    # SHA-pinned Actions get no Dependabot security alerts, so these weekly
     # version-update PRs keep the pins current. Eligibility for automatic merges
     # is set by .github/workflows/dependabot-auto-merge.yml.
     - package-ecosystem: 'github-actions'
       directories:
         - '/'
       schedule:
-          interval: 'monthly'
+          interval: 'weekly'
+          day: 'thursday'
       cooldown:
           default-days: 7
       open-pull-requests-limit: 5
