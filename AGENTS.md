@@ -15,7 +15,7 @@ The plugin header requires PHP 7.4+, WordPress 7.0+, and WooCommerce 11.2+. Chec
 | `includes/class-wc-product-accommodation-booking.php` | Accommodation product behavior on top of `WC_Product_Booking`. |
 | `includes/admin/`, `includes/integrations/` | Admin screens and integration code. |
 | `src/js/`, `src/css/` | Source assets; webpack writes generated files under `build/`. |
-| `tests/phpunit/` | Database-free PHPUnit tests with Brain Monkey. |
+| `tests/phpunit/` | WordPress and WooCommerce tests without private plugins. |
 | `tests/isolated/` | Composer-only PHPUnit tests for the plugin’s changelog and version checks. |
 | `tests/e2e/` | Playwright specs, fixtures, and configuration. |
 | `tests/playground/` | WordPress Playground preview behind the "Test the build" pull request comment. Its README covers the local run and where to turn on in-progress features. |
@@ -26,7 +26,7 @@ The plugin header requires PHP 7.4+, WordPress 7.0+, and WooCommerce 11.2+. Chec
 Install the tools in the [prerequisites](README.md#prerequisites) first. Pass tool arguments to individual scripts, such as `pnpm run lint:php`.
 
 - `pnpm run lint` runs `check:php`, `check:js` and `lint:md:docs`. Run `pnpm run phpstan` separately. For PHP, use `pnpm run lint:php` for the full PHPCS report, `pnpm run lint:php:fix` for fixes and `pnpm run lint:php:syntax` for syntax checks.
-- `pnpm run test` runs `test:php` and `test:build`. `pnpm run test:php:env` runs PHPUnit in the running tests site. Run the separate PR integration suite with a dedicated test database and the private plugins as described below.
+- `pnpm run test` runs `test:php`, `test:php:isolated` and `test:build`. `pnpm run test:php:env` runs PHPUnit in the running tests site. Run the separate PR integration suite with a dedicated test database and the private plugins as described below.
 - CI also checks workflow syntax and spelling. CI collects PHP coverage on the PHP 8.4 unit and integration legs.
 
 `pnpm run build:zip` packages the current checkout as `deploy/<plugin-slug>.zip`, after `pnpm run build` in plugins with a build step. `env:start`, `env:stop`, `env:restart` and `env:destroy` are WooCommerce core's short forms of the `env:dev:*` commands.
@@ -63,15 +63,17 @@ composer install --working-dir=tools/php-stubs
 
 `phpstan.neon.dist` includes one `.neon` per plugin. WooCommerce Bookings is pinned to the minimum in `WC_Accommodation_Dependencies`: when you raise it, move its pin too. The PHPStan job runs `php tools/php-stubs/vendor/woocommerce/php-stubs/check-pins.php`, which fails until they match (the `# minimum:` comment above the pin says where to read it). `tools/php-stubs/composer.lock` is not committed, so CI always installs the newest generated stubs; locally, `composer update --working-dir=tools/php-stubs` picks them up.
 
-### Unit tests
+### PHP tests
+
+Follow the [host setup](README.md#php-tests) with a dedicated database. `phpunit.xml.dist` loads WordPress and WooCommerce from `WP_TESTS_DIR` and `WC_CORE_DIR` and checks each Bookings dependency state in a separate request.
 
 ```bash
-composer test:php            # Both suites below
-composer test:php:unit       # tests/phpunit: the Brain Monkey unit suite
-composer test:php:isolated   # tests/isolated: changelog formatter round-trip, no WordPress
+composer test:php            # WordPress and WooCommerce
+composer test:php:unit       # CI alias
+composer test:php:isolated   # Changelog and version checks, no WordPress
 ```
 
-`phpunit.xml` loads `tests/phpunit/bootstrap.php`, which loads Composer dependencies and defines a stub `WC_VERSION`. Each test initializes Brain Monkey before loading the plugin code it exercises. Use the integration or browser suites for behavior that requires a real WooCommerce or Bookings runtime.
+Run the same default suite in Docker with `pnpm run env:test:start` and `pnpm run test:php:env`. Use `test:php:env:setup` to reinstall the test libraries and `test:php:env:help` for options.
 
 Ready same-repository PRs with PHP changes, Cron CI and manual runs also run `test:php:integration`. Follow the [integration setup](tests/integration/README.md) to install WordPress, WooCommerce, Bookings and Product Add-Ons on the host with a dedicated test database. Set the documented `ACCOM_TEST_DB_*` variables, authenticate `gh` and use `./tests/bin/setup-integration.sh` with the documented versions, then `./tests/bin/run-integration.sh <directory>`. With `WP_TESTS_DIR`, `WC_DIR`, `BOOKINGS_DIR` and `ADDONS_DIR` already set, run `pnpm run test:php:integration` directly.
 
@@ -195,7 +197,7 @@ The standard caller workflows in `.github/workflows/` and the common `bin/` scri
 
 `exclude.lst` lists the paths that stay out of the ZIP, one `zip -x` wildcard per line, matched against `<plugin folder>/<path>`. A leading `/` anchors a line at the plugin folder, and `#` starts a comment.
 
-In this repository `config.woo` declares Playwright with private plugins (`e2e.privatePlugins`: Bookings and Bookings Availability, downloaded by `bin/hooks/e2e-prepare.sh`), the isolated suite, the integration suite (two legs of `composer test:integration`, with Bookings and Product Add-Ons from `privatePlugins` in `BOOKINGS_DIR` and `ADDONS_DIR`), the Plugin Check lists, and the WordPress.org release with its `readme.txt` changelog. Same-repository pull requests get the private plugins for E2E and the integration suite (`pullRequests.privatePlugins`), the isolated suite runs on PHP 7.4 and 8.4 (`phpLint.isolatedPhp`), and the QIT activation test installs Bookings (`qit.plugins`). Shared packaging CI checks the PHP compatibility of the built ZIP; `bin/link_plugins.js` writes `.wp-env.e2e.json`.
+In this repository `config.woo` declares Playwright with private plugins (`e2e.privatePlugins`: Bookings and Bookings Availability, downloaded by `bin/hooks/e2e-prepare.sh`), the isolated suite, the integration suite (two legs of `composer test:php:integration`, with Bookings and Product Add-Ons from `privatePlugins` in `BOOKINGS_DIR` and `ADDONS_DIR`), the Plugin Check lists, and the WordPress.org release with its `readme.txt` changelog. Same-repository pull requests get the private plugins for E2E and the integration suite (`pullRequests.privatePlugins`), the isolated suite runs on PHP 7.4 and 8.4 (`phpLint.isolatedPhp`), and the QIT activation test installs Bookings (`qit.plugins`). Shared packaging CI checks the PHP compatibility of the built ZIP; `bin/link_plugins.js` writes `.wp-env.e2e.json`.
 
 ## Repository compatibility contracts
 
