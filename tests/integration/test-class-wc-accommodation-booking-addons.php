@@ -23,13 +23,20 @@ class TestWCAccommodationBookingAddons extends WP_UnitTestCase {
 
 	/** Legacy global data must retain its checked state without a duplicate control. */
 	public function test_legacy_global_multiplier_marks_the_shared_field_checked() {
-		wp_register_script( 'woocommerce_product_addons', false, array(), WC_PRODUCT_ADDONS_VERSION, true );
-		$integration = new WC_Accommodation_Booking_Addons();
-		ob_start();
-		$integration->addon_options( null, array( 'wc_accommodation_booking_block_qty_multiplier' => 1 ), 3 );
-		$this->assertSame( '', ob_get_clean() );
-		$script = 'jQuery( document.getElementById( "addon_wc_booking_block_qty_multiplier_3" ) ).prop( \'checked\', true );';
-		$this->assertCount( 1, array_keys( wp_scripts()->get_data( 'woocommerce_product_addons', 'after' ), $script, true ) );
+		global $wp_scripts;
+		$original = $wp_scripts;
+		try {
+			$wp_scripts = new WP_Scripts();
+			wp_register_script( 'woocommerce_product_addons', false, array(), WC_PRODUCT_ADDONS_VERSION, true );
+			$integration = new WC_Accommodation_Booking_Addons();
+			ob_start();
+			$integration->addon_options( null, array( 'wc_accommodation_booking_block_qty_multiplier' => 1 ), 3 );
+			$this->assertSame( '', ob_get_clean() );
+			$script = 'jQuery( document.getElementById( "addon_wc_booking_block_qty_multiplier_3" ) ).prop( \'checked\', true );';
+			$this->assertCount( 1, array_keys( wp_scripts()->get_data( 'woocommerce_product_addons', 'after' ), $script, true ) );
+		} finally {
+			$wp_scripts = $original;
+		}
 	}
 
 	/** The accommodation product panel must retain both existing fields. */
