@@ -58,7 +58,12 @@ class WC_Accommodation_Bookings_CLI {
 			WP_CLI::error( '--changes must be a JSON list.' ); // @phpstan-ignore class.notFound (WP-CLI only.)
 			return;
 		}
-		$rows = self::review_stays( $changes, ! empty( $options['apply'] ) );
+		$apply = $options['apply'] ?? false;
+		if ( true !== $apply && false !== $apply ) {
+			WP_CLI::error( '--apply does not take a value.' ); // @phpstan-ignore class.notFound (WP-CLI only.)
+			return;
+		}
+		$rows = self::review_stays( $changes, $apply );
 		if ( is_wp_error( $rows ) ) {
 			WP_CLI::error( $rows->get_error_message() ); // @phpstan-ignore class.notFound (WP-CLI only.)
 			return;
