@@ -114,6 +114,16 @@ class Accommodation_Minimum_Stay_Test extends WP_UnitTestCase {
 			remove_filter( 'woocommerce_product_get_min_duration', $minimum );
 			remove_filter( 'woocommerce_accommodation_booking_get_check_times', $time );
 		}
+
+		$invalid_data = static fn() => new WP_Error( 'invalid_booking' );
+		add_filter( 'woocommerce_booking_form_get_posted_data', $invalid_data, 99 );
+		try {
+			$error = $preview->execute( $input );
+			$this->assertWPError( $error );
+			$this->assertSame( 'woocommerce_accommodation_stay_unavailable', $error->get_error_code() );
+		} finally {
+			remove_filter( 'woocommerce_booking_form_get_posted_data', $invalid_data, 99 );
+		}
 	}
 
 	/** The checkout quote must include the approved number of guests. */
