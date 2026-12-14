@@ -114,6 +114,7 @@ class WC_Accommodation_Bookings_CLI {
 	 * @return Generator<int,array<string,mixed>>
 	 */
 	private static function outcomes( $changes, $ability, $apply ) {
+		$interrupted = 'Review interrupted. Check the saved minimum before retrying.';
 		foreach ( $changes as $change ) {
 			$row = array( 'product_id' => $change['product_id'] );
 			if ( ! $apply ) {
@@ -123,7 +124,7 @@ class WC_Accommodation_Bookings_CLI {
 				$result = $ability->execute( $change );
 				if ( is_wp_error( $result ) ) {
 					$row['status'] = $result->get_error_code();
-					$row['error']  = $result->get_error_message();
+					$row['error']  = $apply && 'ability_callback_exception' === $row['status'] ? $interrupted : $result->get_error_message();
 					if ( ! $apply && 'stay_filtered' === $row['status'] ) {
 						$room = wc_get_product( $change['product_id'] );
 						if ( $room instanceof WC_Product_Accommodation_Booking ) {
@@ -136,6 +137,9 @@ class WC_Accommodation_Bookings_CLI {
 							);
 						}
 					}
+				} elseif ( $apply && ( ! is_array( $result ) || ! is_bool( $result['changed'] ?? null ) ) ) {
+					$row['status'] = 'stay_interrupted';
+					$row['error']  = $interrupted;
 				} else {
 					$row['status'] = $apply ? ( $result['changed'] ? 'applied' : 'unchanged' ) : 'preview';
 					$row['result'] = $result;
@@ -143,7 +147,7 @@ class WC_Accommodation_Bookings_CLI {
 			} catch ( Throwable $exception ) {
 				// An extension may throw even after the property was saved.
 				$row['status'] = 'stay_interrupted';
-				$row['error']  = 'Review interrupted. Check the saved minimum before retrying.';
+				$row['error']  = $interrupted;
 			}
 			yield $row;
 		}
