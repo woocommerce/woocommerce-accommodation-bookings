@@ -2,30 +2,30 @@
 /**
  * One WordPress request with this plugin active and WooCommerce Bookings not loaded.
  *
- * Bookings stays loaded for the whole PHPUnit process, so test-dependencies.php runs this
- * file in a separate PHP process and reads the JSON it prints on shutdown.
+ * Each dependency state needs a fresh plugin load. The parent test reads the JSON printed on shutdown.
  *
- * Usage: php dependency-request.php <wp-tests-config.php> <front|admin> <inactive|files-missing>
+ * Usage: php dependency-request.php <wp-tests-config.php> <woocommerce-dir> <front|admin> <inactive|stored-version>
  *
- * "files-missing" lists Bookings in the active_plugins option although its files are not in the
+ * A stored version lists Bookings in the active_plugins option although its files are not in the
  * plugins directory. The request runs in a transaction it rolls back, so it leaves the test
  * database as it found it.
  *
  * @package WooCommerceAccommodationBookings\Tests
  */
 
-if ( 'cli' !== PHP_SAPI || 4 !== $argc ) {
+if ( 'cli' !== PHP_SAPI || 5 !== $argc ) {
 	exit( 1 );
 }
 
-$accommodation_test_files_missing = 'files-missing' === $argv[3];
-$accommodation_test_plugin_dir    = dirname( __DIR__, 2 );
+$accommodation_test_version    = $argv[4];
+$accommodation_test_wc_dir     = $argv[2];
+$accommodation_test_plugin_dir = dirname( __DIR__, 2 );
 
 // The table prefix must be a global, exactly as wp-config.php sets it.
 require $argv[1];
 require getenv( 'WP_TESTS_DIR' ) . '/includes/functions.php';
 
-if ( 'admin' === $argv[2] ) {
+if ( 'admin' === $argv[3] ) {
 	define( 'WP_ADMIN', true );
 }
 $_SERVER['HTTP_HOST']       = WP_TESTS_DOMAIN;
@@ -36,7 +36,7 @@ $_SERVER['REQUEST_URI']     = '/';
 
 tests_add_filter(
 	'muplugins_loaded',
-	function () use ( $accommodation_test_files_missing, $accommodation_test_plugin_dir ) {
+	function () use ( $accommodation_test_version, $accommodation_test_plugin_dir, $accommodation_test_wc_dir ) {
 		global $wpdb, $wc_accom_plugin, $accommodation_test_version_before;
 
 		// Nothing this request writes may reach the tables the test suite is using.
@@ -49,13 +49,12 @@ tests_add_filter(
 				return new WP_Error( 'integration_test_http', 'External HTTP disabled during integration tests.' );
 			}
 		);
-		if ( $accommodation_test_files_missing ) {
+		if ( 'inactive' !== $accommodation_test_version ) {
+			update_option( 'wc_bookings_version', $accommodation_test_version );
 			update_option( 'active_plugins', array( 'woocommerce-bookings/woocommerce-bookings.php' ) );
 		}
 
-		// Same WooCommerce as bootstrap.php: CI's shared PHPUnit runner sets only WC_CORE_DIR.
-		$wc_dir = getenv( 'WC_DIR' ) ? getenv( 'WC_DIR' ) : getenv( 'WC_CORE_DIR' );
-		require $wc_dir . '/woocommerce.php';
+		require $accommodation_test_wc_dir . '/woocommerce.php';
 		require $accommodation_test_plugin_dir . '/woocommerce-accommodation-bookings.php';
 	}
 );

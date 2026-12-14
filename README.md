@@ -62,30 +62,37 @@ pnpm run lint:js        # Authored JavaScript and formatting (same as CI)
 pnpm run lint:style     # Stylelint on CSS/SCSS
 ```
 
-## PHP unit tests
+## PHP tests
 
-Install PHP 7.4 or newer and Composer, then run these commands from a fresh checkout:
+The default suite checks dates, data stores and dependency handling with WordPress and WooCommerce. Each dependency state runs in its own WordPress request. No private plugins are required. After installing dependencies, choose a host or Docker run.
+
+For a host run, use a dedicated database and disposable directories. The installer replaces the test files and database tables.
 
 ```bash
-composer install
-composer test:php
-composer test:php:unit -- --filter testTimestampKeepsTheDate
+export WP_TESTS_DIR=/tmp/wordpress-tests-lib
+bash bin/install.sh accommodation_test root password localhost
+pnpm run test:php
+composer test:php -- --filter testTimestampKeepsTheDate
 ```
 
-This database-free suite uses PHPUnit and Brain Monkey. Run `composer install` if `vendor/bin/phpunit` is missing. Mocked functions and the timezone reset between cases.
+Set `WC_CORE_DIR` to override the default `/tmp/woocommerce` directory. CI uses `test:php:unit` as an alias for `test:php`.
+
+For Docker, run `pnpm run env:test:start`, then `pnpm run test:php:env`. The first run installs the test libraries. Use `pnpm run test:php:env:setup` to reinstall them and `pnpm run test:php:env:help` for version options.
+
+`pnpm run test` runs the host suite, isolated tooling checks and build tests once each. Tests that need Bookings and Product Add-Ons use the [integration setup](tests/integration/README.md).
 
 To collect local line and branch coverage, install a PHP-compatible Xdebug driver
 and enable its coverage mode:
 
 ```bash
-XDEBUG_MODE=coverage composer test:php:unit -- --path-coverage --coverage-html coverage/unit --coverage-text
+XDEBUG_MODE=coverage composer test:php -- --path-coverage --coverage-html coverage/unit --coverage-text
 ```
 
 PCOV can collect line coverage with `php -d pcov.enabled=1 vendor/bin/phpunit
 --coverage-html coverage/unit --coverage-text`; it does not provide branch coverage.
 An absent or disabled driver produces PHPUnit's coverage-driver warning.
 `coverage/unit/index.html` includes unexecuted PHP in `includes/` and the plugin
-entry point. Tests, mocks, dependencies and generated files are outside its source
+entry point. Tests, dependencies and generated files are outside its source
 scope. Coverage is optional and does not change the normal test command.
 
 ## Read stay rules through WP-CLI

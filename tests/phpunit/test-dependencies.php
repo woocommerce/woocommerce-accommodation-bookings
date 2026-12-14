@@ -8,7 +8,7 @@
 /**
  * Run real requests without Bookings and check what they leave behind.
  *
- * @version 1.3.14
+ * @version x.x.x
  */
 class Accommodation_Dependencies_Test extends WP_UnitTestCase {
 	// phpcs:disable Squiz.Commenting.FunctionComment -- PHPUnit method names describe the contract under test.
@@ -38,7 +38,7 @@ class Accommodation_Dependencies_Test extends WP_UnitTestCase {
 	 * @dataProvider request_contexts
 	 */
 	public function test_active_bookings_with_missing_files_does_not_break_the_request( $context ) {
-		$request = $this->request_without_bookings( $context, 'files-missing' );
+		$request = $this->request_without_bookings( $context, '3.10.0' );
 		$this->assertSame( array( 'woocommerce-bookings/woocommerce-bookings.php' ), $request['active_plugins'] );
 		$this->assertFalse( $request['bookings_file'] );
 		$this->assertTrue( $request['result'] );
@@ -47,6 +47,25 @@ class Accommodation_Dependencies_Test extends WP_UnitTestCase {
 		// The plugin went on to load its own files, except the product types that extend Bookings.
 		$this->assertFalse( $request['product_classes'] );
 		$this->assertSame( 'admin' === $context, $request['admin_classes'] );
+	}
+
+	/**
+	 * Check the stored version before Bookings loads.
+	 *
+	 * @dataProvider stored_versions
+	 */
+	public function test_stored_bookings_version( $version, $expected ) {
+		$request = $this->request_without_bookings( 'front', $version );
+		$this->assertSame( $expected, $request['result'] );
+	}
+
+	public function stored_versions() {
+		return array(
+			'previous floor' => array( '1.9.0', 'BOOKINGS_VERSION_TOO_OLD' ),
+			'last 3.9.x'     => array( '3.9.0', 'BOOKINGS_VERSION_TOO_OLD' ),
+			'minimum'        => array( '3.10.0', true ),
+			'later'          => array( '3.12.1', true ),
+		);
 	}
 
 	public function request_contexts() {
@@ -60,8 +79,8 @@ class Accommodation_Dependencies_Test extends WP_UnitTestCase {
 	private function request_without_bookings( $context, $site ) {
 		// The configuration this process booted from, wherever the test library keeps it.
 		$config  = current( preg_grep( '#[\\\\/]wp-tests-config\.php$#', get_included_files() ) );
-		$process = proc_open( // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.system_calls_proc_open -- Bookings cannot be unloaded from this process.
-			array( PHP_BINARY, __DIR__ . '/dependency-request.php', $config, $context, $site ),
+		$process = proc_open( // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.system_calls_proc_open -- Each dependency state needs a fresh plugin load.
+			array( PHP_BINARY, __DIR__ . '/dependency-request.php', $config, WC()->plugin_path(), $context, $site ),
 			array(
 				1 => array( 'pipe', 'w' ),
 				// One stream, so a noisy request cannot fill a pipe nobody is reading.
