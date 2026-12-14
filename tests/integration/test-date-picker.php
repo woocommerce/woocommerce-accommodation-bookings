@@ -14,7 +14,7 @@ class TestAccommodationDatePicker extends WP_UnitTestCase {
 
 	// phpcs:disable Squiz.Commenting.FunctionComment -- PHPUnit method names describe the contract under test.
 	/**
-	 * Resource IDs checked for availability.
+	 * Resource IDs observed through the Bookings filter fired once per time slot lookup.
 	 *
 	 * @var int[]
 	 */
@@ -117,7 +117,7 @@ class TestAccommodationDatePicker extends WP_UnitTestCase {
 
 		$result = $picker->update_fully_booked_dates( $days, $product );
 		$this->assertEqualsCanonicalizing( array( $a, $b, $c ), array_values( array_unique( $this->checked ) ) );
-		$this->assertEquals(
+		$this->assertSame(
 			array(
 				"$year-1-1" => array( $b => 1 ),
 				"$year-1-2" => array( $c => 1 ),
@@ -126,18 +126,20 @@ class TestAccommodationDatePicker extends WP_UnitTestCase {
 			),
 			$result['fully_booked_days']
 		);
-		$this->assertEquals(
+		// The booking query can return resources in either order.
+		ksort( $result['partially_booked_days'] );
+		$this->assertSame(
 			array(
 				"$previous-12-31" => array( $b => 1 ),
-				"$year-1-5"       => $filtered_day,
 				"$year-1-1"       => array( $a => 1 ),
-				"$year-1-3"       => array( $b => 1 ),
 				"$year-1-2"       => array( $a => 1 ),
+				"$year-1-3"       => array( $b => 1 ),
 				"$year-1-4"       => array( $b => 1 ),
+				"$year-1-5"       => $filtered_day,
 			),
 			$result['partially_booked_days']
 		);
-		$this->assertEquals(
+		$this->assertSame(
 			array(
 				"$year-1-6" => array( $a => 1 ),
 				'tomorrow'  => array( $b => 1 ),
@@ -181,6 +183,9 @@ class TestAccommodationDatePicker extends WP_UnitTestCase {
 		$result = ( new WC_Accommodation_Booking_Date_Picker() )->update_fully_booked_dates( array( 'fully_booked_days' => $days ), $product );
 		$this->assertEqualsCanonicalizing( 'automatic' === $assignment ? array( 0 ) : array( $a, $b ), $this->checked );
 		$this->assertSame( array(), $result['fully_booked_days'] );
-		$this->assertEquals( $days, $result['partially_booked_days'] );
+		foreach ( array_keys( $days ) as $day ) {
+			ksort( $result['partially_booked_days'][ $day ] );
+		}
+		$this->assertSame( $days, $result['partially_booked_days'] );
 	}
 }

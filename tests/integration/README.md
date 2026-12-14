@@ -50,11 +50,7 @@ mapped to Bookings' block multiplier, and the modern Bookings flag through the
 real cart and checkout, and check that the later Add-ons price adjustment cannot
 charge the add-on a second time.
 
-`test-dependencies.php` covers start-up when Bookings is inactive, and when it is listed
-as active but its files are missing. Bookings cannot be unloaded from the PHPUnit process,
-so each case runs `dependency-request.php` in a separate PHP process: one storefront or
-wp-admin request with WordPress, WooCommerce and this plugin on the same test tables.
-That request rolls back its own transaction.
+The [default WP/WC suite](../phpunit/test-dependencies.php) covers inactive Bookings, missing files and stored versions without private plugins. Each case runs a separate [WordPress request](../phpunit/dependency-request.php) and rolls back its transaction.
 
 With Xdebug, add `--coverage-html coverage/integration --path-coverage` and set
 `XDEBUG_MODE=coverage`. PCOV supports the HTML report without `--path-coverage`.

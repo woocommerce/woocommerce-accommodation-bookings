@@ -79,7 +79,7 @@ class Accommodation_Dependencies_Test extends WP_UnitTestCase {
 	private function request_without_bookings( $context, $site ) {
 		// The configuration this process booted from, wherever the test library keeps it.
 		$config  = current( preg_grep( '#[\\\\/]wp-tests-config\.php$#', get_included_files() ) );
-		$process = proc_open( // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.system_calls_proc_open -- Bookings cannot be unloaded from this process.
+		$process = proc_open( // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.system_calls_proc_open -- Each dependency state needs a fresh plugin load.
 			array( PHP_BINARY, __DIR__ . '/dependency-request.php', $config, WC()->plugin_path(), $context, $site ),
 			array(
 				1 => array( 'pipe', 'w' ),
