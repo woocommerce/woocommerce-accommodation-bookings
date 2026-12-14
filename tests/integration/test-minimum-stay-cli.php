@@ -169,6 +169,46 @@ class Accommodation_Minimum_Stay_CLI_Test extends WP_UnitTestCase {
 		}
 	}
 
+	/** A missing apply result or a failure after saving needs a manual check. */
+	public function test_uncertain_apply_reports_an_error() {
+		require_once dirname( __DIR__, 2 ) . '/includes/class-wc-accommodation-bookings-cli.php';
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'shop_manager' ) ) );
+		$room              = accommodation_test_room();
+		$change            = array(
+			'product_id' => $room->get_id(),
+			'min_nights' => 3,
+			'arrival'    => gmdate( 'Y-m-d', strtotime( '+12 days' ) ),
+		);
+		$change['version'] = self::review_stays( array( $change ), false )[0]['result']['version'];
+
+		if ( class_exists( 'WP_Filter_Sentinel' ) ) {
+			$invalid = static function ( $pre, $name ) {
+				return 'woocommerce-accommodation-bookings/apply-minimum-stay' === $name ? array( 'changed' => 'no' ) : $pre;
+			};
+			add_filter( 'wp_pre_execute_ability', $invalid, 10, 2 );
+			try {
+				$row = self::review_stays( array( $change ), true )[0];
+				$this->assertSame( 'stay_interrupted', $row['status'] );
+				$this->assertStringContainsString( 'before retrying', $row['error'] );
+			} finally {
+				remove_filter( 'wp_pre_execute_ability', $invalid, 10 );
+			}
+		}
+
+		$failure = static function () {
+			throw new RuntimeException( 'Cannot finish save.' );
+		};
+		add_action( 'woocommerce_update_product', $failure );
+		try {
+			$row = self::review_stays( array( $change ), true )[0];
+			$this->assertSame( 'ability_callback_exception', $row['status'] );
+			$this->assertStringContainsString( 'before retrying', $row['error'] );
+			$this->assertSame( 3, (int) get_post_meta( $room->get_id(), '_wc_booking_min_duration', true ) );
+		} finally {
+			remove_action( 'woocommerce_update_product', $failure );
+		}
+	}
+
 	/** Filtered limits remain visible to editors, with no approval version. */
 	public function test_read_only_minimum() {
 		require_once dirname( __DIR__, 2 ) . '/includes/class-wc-accommodation-bookings-cli.php';
