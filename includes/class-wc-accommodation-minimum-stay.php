@@ -220,6 +220,8 @@ class WC_Accommodation_Minimum_Stay {
 		}
 
 		if ( $saved !== $minimum ) {
+			// Read other requests' saved edits so the conflict check sees them and the save keeps them.
+			clean_post_cache( $id );
 			$current = new WC_Product_Accommodation_Booking( $id );
 			if ( (int) $current->get_min_duration( 'edit' ) !== $saved ) {
 				return $conflict;
