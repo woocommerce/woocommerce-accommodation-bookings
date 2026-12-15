@@ -181,16 +181,29 @@ class Accommodation_Minimum_Stay_CLI_Test extends WP_UnitTestCase {
 		);
 		$change['version'] = self::review_stays( array( $change ), false )[0]['result']['version'];
 
-		$invalid = static function ( $pre, $name ) {
-			return 'woocommerce-accommodation-bookings/apply-minimum-stay' === $name ? array( 'changed' => 'no' ) : $pre;
-		};
-		add_filter( 'wp_pre_execute_ability', $invalid, 10, 2 );
-		try {
-			$row = self::review_stays( array( $change ), true )[0];
-			$this->assertSame( 'stay_interrupted', $row['status'] );
-			$this->assertStringContainsString( 'before retrying', $row['error'] );
-		} finally {
-			remove_filter( 'wp_pre_execute_ability', $invalid, 10 );
+		$results = array(
+			array( 'preview', array() ),
+			array( 'apply', array( 'changed' => 'no' ) ),
+			array(
+				'apply',
+				array(
+					'product_id' => $room->get_id() + 1,
+					'changed'    => true,
+				),
+			),
+		);
+		foreach ( $results as list( $action, $result ) ) {
+			$invalid = static function ( $pre, $name ) use ( $action, $result ) {
+				return 'woocommerce-accommodation-bookings/' . $action . '-minimum-stay' === $name ? $result : $pre;
+			};
+			add_filter( 'wp_pre_execute_ability', $invalid, 10, 2 );
+			try {
+				$row = self::review_stays( array( $change ), 'apply' === $action )[0];
+				$this->assertSame( 'apply' === $action ? 'stay_interrupted' : 'ability_invalid_output', $row['status'] );
+				$this->assertArrayNotHasKey( 'result', $row );
+			} finally {
+				remove_filter( 'wp_pre_execute_ability', $invalid, 10 );
+			}
 		}
 
 		$failure = static function () {
