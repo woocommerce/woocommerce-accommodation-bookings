@@ -116,7 +116,7 @@ class WC_Accommodation_Minimum_Stay {
 	 * @param bool                $apply Whether to save an approved version.
 	 * @return array<string,mixed>|WP_Error
 	 */
-	public static function review( array $input, $apply = false ) {
+	private static function review( array $input, $apply = false ) {
 		require_once __DIR__ . '/class-wc-accommodation-booking-quote-ability.php';
 		$id          = (int) $input['product_id'];
 		$minimum     = (int) $input['min_nights'];
