@@ -206,13 +206,26 @@ class Accommodation_Minimum_Stay_CLI_Test extends WP_UnitTestCase {
 			}
 		}
 
-		$failure = static function () {
+		// A failure after the save must not read as an ordinary error or a final outcome.
+		add_filter( 'wp_ability_validate_output', '__return_false' );
+		try {
+			$row = self::review_stays( array( $change ), true )[0];
+			$this->assertSame( 'stay_interrupted', $row['status'] );
+			$this->assertStringContainsString( 'before retrying', $row['error'] );
+			$this->assertSame( 3, (int) get_post_meta( $room->get_id(), '_wc_booking_min_duration', true ) );
+		} finally {
+			remove_filter( 'wp_ability_validate_output', '__return_false' );
+		}
+
+		update_post_meta( $room->get_id(), '_wc_booking_min_duration', 1 );
+		$change['version'] = self::review_stays( array( $change ), false )[0]['result']['version'];
+		$failure           = static function () {
 			throw new RuntimeException( 'Cannot finish save.' );
 		};
 		add_action( 'woocommerce_update_product', $failure );
 		try {
 			$row = self::review_stays( array( $change ), true )[0];
-			$this->assertSame( 'ability_callback_exception', $row['status'] );
+			$this->assertSame( 'stay_interrupted', $row['status'] );
 			$this->assertStringContainsString( 'before retrying', $row['error'] );
 			$this->assertSame( 3, (int) get_post_meta( $room->get_id(), '_wc_booking_min_duration', true ) );
 		} finally {

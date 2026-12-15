@@ -130,7 +130,12 @@ class WC_Accommodation_Bookings_CLI {
 				if ( is_wp_error( $result ) ) {
 					// Keep CLI row statuses stable when the ability prefixes its errors.
 					$row['status'] = preg_replace( '/^woocommerce_accommodation_stay_/', 'stay_', (string) $result->get_error_code() );
-					$row['error']  = $apply && 'ability_callback_exception' === $row['status'] ? $interrupted : $result->get_error_message();
+					$row['error']  = $result->get_error_message();
+					if ( $apply && in_array( $row['status'], array( 'ability_callback_exception', 'ability_invalid_output' ), true ) ) {
+						// These can follow a successful save.
+						$row['status'] = 'stay_interrupted';
+						$row['error']  = $interrupted;
+					}
 					if ( ! $apply && 'stay_filtered' === $row['status'] ) {
 						$room = wc_get_product( $change['product_id'] );
 						if ( $room instanceof WC_Product_Accommodation_Booking ) {
