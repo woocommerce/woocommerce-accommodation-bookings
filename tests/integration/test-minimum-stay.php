@@ -244,12 +244,12 @@ class Accommodation_Minimum_Stay_Test extends WP_UnitTestCase {
 		$this->assertSame( array( $resource ), array_map( 'intval', wc_get_product( $product->get_id() )->get_resource_ids() ) );
 	}
 
-	/** Another request's saved edits survive the apply. Its minimum or rate change is a conflict. */
+	/** Another request's saved edits survive the apply. A changed minimum or rate, or a maximum below the new minimum, is a conflict. */
 	public function test_minimum_stay_concurrent_write() {
 		global $wpdb;
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'shop_manager' ) ) );
 		$apply = wp_get_ability( 'woocommerce-accommodation-bookings/apply-minimum-stay' );
-		foreach ( array( '_wc_booking_max_date', '_wc_booking_block_cost', '_wc_booking_min_duration' ) as $key ) {
+		foreach ( array( '_wc_booking_max_date', '_wc_booking_block_cost', '_wc_booking_min_duration', '_wc_booking_max_duration' ) as $key ) {
 			$id     = accommodation_test_room()->get_id();
 			$input  = array(
 				'product_id' => $id,
