@@ -78,18 +78,22 @@ class Accommodation_Minimum_Stay_CLI_Test extends WP_UnitTestCase {
 		$selected               = $changes;
 		$selected[]             = array( 'product_id' => $denied->get_id() ) + $changes[0];
 		$selected[2]['version'] = self::review_stays( array( $selected[2] ), false )[0]['result']['version'];
-		$deny                   = static function ( $caps, $cap, $user, $args ) use ( $denied ) {
+		$missing                = $denied->get_id() + 1000;
+		$this->assertNull( get_post( $missing ) );
+		$selected[] = array( 'product_id' => $missing ) + $selected[2];
+		$deny       = static function ( $caps, $cap, $user, $args ) use ( $denied ) {
 			return 'edit_post' === $cap && ( $args[0] ?? 0 ) === $denied->get_id() ? array( 'do_not_allow' ) : $caps;
 		};
 		add_filter( 'map_meta_cap', $deny, 10, 4 );
 		try {
 			$apply = self::review_stays( $selected, true );
 			$this->assertSame( 'ability_invalid_permissions', $apply[2]['status'] );
+			$this->assertSame( 'stay_ineligible', $apply[3]['status'] );
 			$this->assertSame( 1, (int) wc_get_product( $denied->get_id() )->get_min_duration( 'edit' ) );
 		} finally {
 			remove_filter( 'map_meta_cap', $deny, 10 );
 		}
-		array_pop( $apply );
+		$apply = array_slice( $apply, 0, 2 );
 		$this->assertSame( array( 'stay_conflict', 'applied' ), array_column( $apply, 'status' ) );
 		$this->assertSame( 4, (int) get_post_meta( $first->get_id(), '_wc_booking_min_duration', true ) );
 		$this->assertSame( 3, (int) get_post_meta( $second->get_id(), '_wc_booking_min_duration', true ) );
@@ -180,8 +184,7 @@ class Accommodation_Minimum_Stay_CLI_Test extends WP_UnitTestCase {
 			'arrival'    => gmdate( 'Y-m-d', strtotime( '+12 days' ) ),
 		);
 		$change['version'] = self::review_stays( array( $change ), false )[0]['result']['version'];
-
-		$results = array(
+		$results           = array(
 			array( 'preview', array() ),
 			array( 'apply', array( 'changed' => 'no' ) ),
 			array(

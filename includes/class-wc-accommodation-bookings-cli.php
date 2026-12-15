@@ -131,7 +131,11 @@ class WC_Accommodation_Bookings_CLI {
 					// Keep CLI row statuses stable when the ability prefixes its errors.
 					$row['status'] = preg_replace( '/^woocommerce_accommodation_stay_/', 'stay_', (string) $result->get_error_code() );
 					$row['error']  = $result->get_error_message();
-					if ( $apply && in_array( $row['status'], array( 'ability_callback_exception', 'ability_invalid_output' ), true ) ) {
+					if ( 'ability_invalid_permissions' === $row['status'] && ! get_post( $change['product_id'] ) ) {
+						// Capability checks deny a missing post. Report the ID instead.
+						$row['status'] = 'stay_ineligible';
+						$row['error']  = 'Choose an available accommodation product.';
+					} elseif ( $apply && in_array( $row['status'], array( 'ability_callback_exception', 'ability_invalid_output' ), true ) ) {
 						// These can follow a successful save.
 						$row['status'] = 'stay_interrupted';
 						$row['error']  = $interrupted;
