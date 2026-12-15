@@ -244,12 +244,12 @@ class Accommodation_Minimum_Stay_Test extends WP_UnitTestCase {
 		$this->assertSame( array( $resource ), array_map( 'intval', wc_get_product( $product->get_id() )->get_resource_ids() ) );
 	}
 
-	/** Another request's saved edits survive the apply, and its minimum change is a conflict. */
+	/** Another request's saved edits survive the apply. Its minimum or rate change is a conflict. */
 	public function test_minimum_stay_concurrent_write() {
 		global $wpdb;
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'shop_manager' ) ) );
 		$apply = wp_get_ability( 'woocommerce-accommodation-bookings/apply-minimum-stay' );
-		foreach ( array( '_wc_booking_block_cost', '_wc_booking_min_duration' ) as $key ) {
+		foreach ( array( '_wc_booking_max_date', '_wc_booking_block_cost', '_wc_booking_min_duration' ) as $key ) {
 			$id     = accommodation_test_room()->get_id();
 			$input  = array(
 				'product_id' => $id,
@@ -271,9 +271,9 @@ class Accommodation_Minimum_Stay_Test extends WP_UnitTestCase {
 			// phpcs:enable
 			$conflict = is_wp_error( $apply->execute( $input + array( 'version' => $review['version'] ) ) );
 			clean_post_cache( $id );
-			$this->assertSame( '_wc_booking_min_duration' === $key, $conflict );
+			$this->assertSame( '_wc_booking_max_date' !== $key, $conflict );
 			$this->assertSame( '2', get_post_meta( $id, $key, true ) );
-			$this->assertSame( $conflict ? '2' : '3', get_post_meta( $id, '_wc_booking_min_duration', true ) );
+			$this->assertSame( $conflict ? ( '_wc_booking_min_duration' === $key ? 2 : 1 ) : 3, (int) get_post_meta( $id, '_wc_booking_min_duration', true ) );
 		}
 	}
 }

@@ -190,20 +190,17 @@ class WC_Accommodation_Minimum_Stay {
 			),
 			'stays'         => $stays,
 		);
-		$policy = wp_json_encode(
-			array(
-				get_current_blog_id(),
-				get_current_user_id(),
-				$defaults,
-				$review,
-				$product->get_pricing( 'edit' ),
-				$product->get_resource_ids( 'edit' ),
-				$product->get_resource_base_costs( 'edit' ),
-				$product->get_resource_block_costs( 'edit' ),
-				$product->get_block_cost( 'edit' ),
-				$product->get_cost( 'edit' ),
-			)
-		);
+		$rates  = static function ( $room ) {
+			return array(
+				$room->get_pricing( 'edit' ),
+				$room->get_resource_ids( 'edit' ),
+				$room->get_resource_base_costs( 'edit' ),
+				$room->get_resource_block_costs( 'edit' ),
+				$room->get_block_cost( 'edit' ),
+				$room->get_cost( 'edit' ),
+			);
+		};
+		$policy = wp_json_encode( array( get_current_blog_id(), get_current_user_id(), $defaults, $review, $rates( $product ) ) );
 		if ( false === $policy ) {
 			return new WP_Error( 'woocommerce_accommodation_stay_invalid_policy', __( 'The stay policy could not be verified.', 'woocommerce-accommodation-bookings' ), array( 'status' => 400 ) );
 		}
@@ -223,7 +220,7 @@ class WC_Accommodation_Minimum_Stay {
 			// Read other requests' saved edits so the conflict check sees them and the save keeps them.
 			clean_post_cache( $id );
 			$current = new WC_Product_Accommodation_Booking( $id );
-			if ( (int) $current->get_min_duration( 'edit' ) !== $saved ) {
+			if ( (int) $current->get_min_duration( 'edit' ) !== $saved || $rates( $current ) !== $rates( $product ) ) {
 				return $conflict;
 			}
 			$current->set_min_duration( $minimum );
