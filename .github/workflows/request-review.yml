@@ -10,8 +10,9 @@ jobs:
   # Asks @woocommerce/somewherewarm to review pull requests from outside the team. It never checks
   # out or runs code from the pull request.
   request-review:
-    uses: woocommerce/.github/.github/workflows/plugin-request-external-review.yml@e862b6fe5c0c04e3040611cd9b41b407b2deed24 # shared @ 2026-12-13
+    uses: Automattic/a8c-workflows/.github/workflows/request-team-review.yml@490a450bbdebe861724d35bba277bf6e97b1560a # v1.1.0
+    permissions:
+      id-token: write
     with:
       team: somewherewarm
-    secrets:
-      REVIEW_TOKEN: ${{ secrets.SWW_REVIEW_RELEASE_TOKEN }}
+      skip-authors: botwoo
