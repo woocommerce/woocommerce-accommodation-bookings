@@ -143,9 +143,10 @@ class WC_Accommodation_Bookings_CLI {
 							);
 						}
 					}
-				} elseif ( $apply && ( ! is_array( $result ) || ! is_bool( $result['changed'] ?? null ) ) ) {
-					$row['status'] = 'stay_interrupted';
-					$row['error']  = $interrupted;
+				} elseif ( ! is_array( $result ) || ( $result['product_id'] ?? null ) !== $change['product_id'] || ( $apply ? ! is_bool( $result['changed'] ?? null ) : ! is_string( $result['version'] ?? null ) ) ) {
+					// A filter can replace the result. Do not report another room's or an incomplete outcome.
+					$row['status'] = $apply ? 'stay_interrupted' : 'ability_invalid_output';
+					$row['error']  = $apply ? $interrupted : 'The preview is incomplete. Preview again.';
 				} else {
 					$row['status'] = $apply ? ( $result['changed'] ? 'applied' : 'unchanged' ) : 'preview';
 					$row['result'] = $result;
