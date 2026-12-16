@@ -22,7 +22,7 @@ jobs:
     if: github.event.pull_request.draft == false
     permissions:
       contents: read
-    uses: woocommerce/.github/.github/workflows/plugin-build-zip.yml@e862b6fe5c0c04e3040611cd9b41b407b2deed24 # shared @ 2026-12-13
+    uses: woocommerce/.github/.github/workflows/plugin-build-zip.yml@49fc60bc5ee742a1dbd18771813dc5a07ad17bff # shared @ 2026-12-16
     with:
       artifact-name: preview-candidate-zip
 
@@ -33,7 +33,7 @@ jobs:
       actions: read
       contents: read
       pull-requests: write
-    uses: woocommerce/.github/.github/workflows/plugin-test-the-build.yml@e862b6fe5c0c04e3040611cd9b41b407b2deed24 # shared @ 2026-12-13
+    uses: woocommerce/.github/.github/workflows/plugin-test-the-build.yml@49fc60bc5ee742a1dbd18771813dc5a07ad17bff # shared @ 2026-12-16
     with:
       plugin-slug: woocommerce-accommodation-bookings
       playground-files: |
@@ -54,7 +54,7 @@ jobs:
       actions: write
       id-token: write
       pull-requests: read
-    uses: woocommerce/.github/.github/workflows/plugin-pr-ci-private-deps.yml@e862b6fe5c0c04e3040611cd9b41b407b2deed24 # shared @ 2026-12-13
+    uses: woocommerce/.github/.github/workflows/plugin-pr-ci-private-deps.yml@49fc60bc5ee742a1dbd18771813dc5a07ad17bff # shared @ 2026-12-16
     with:
       pr-candidate: ${{ needs.package.result == 'success' && toJSON(needs.package.outputs) || '' }}
       slack-channel: '#team-somewherewarm-ci'
@@ -85,7 +85,7 @@ jobs:
     timeout-minutes: 5
     permissions: {}
     steps:
-      - uses: woocommerce/.github/actions/check-pr-results@e862b6fe5c0c04e3040611cd9b41b407b2deed24 # shared @ 2026-12-13
+      - uses: woocommerce/.github/actions/check-pr-results@49fc60bc5ee742a1dbd18771813dc5a07ad17bff # shared @ 2026-12-16
         with:
           ci-result: ${{ needs.ci.result }}
           version-result: ${{ needs.version-check.result }}
