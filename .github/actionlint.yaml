@@ -5,3 +5,6 @@ paths:
   .github/workflows/ci-cron.yml:
     ignore:
       - 'unknown permission scope "vulnerability-alerts"'
+  .github/workflows/dependabot-auto-merge.yml:
+    ignore:
+      - 'unknown permission scope "vulnerability-alerts"'
