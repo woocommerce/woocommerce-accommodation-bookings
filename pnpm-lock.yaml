@@ -210,8 +210,8 @@ importers:
         specifier: 4.1.0
         version: 4.1.0(@babel/core@7.29.7(supports-color@10.2.2))(@typescript-eslint/eslint-plugin@8.71.1(@typescript-eslint/parser@8.71.1(eslint@9.39.5(supports-color@10.2.2))(supports-color@10.2.2)(typescript@5.4.5))(eslint@9.39.5(supports-color@10.2.2))(supports-color@10.2.2)(typescript@5.4.5))(@typescript-eslint/parser@8.71.1(eslint@9.39.5(supports-color@10.2.2))(supports-color@10.2.2)(typescript@5.4.5))(eslint@9.39.5(supports-color@10.2.2))(postcss@8.5.28)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(stylelint@17.15.0(supports-color@10.2.2)(typescript@5.4.5))(supports-color@10.2.2)(typescript@5.4.5)
       '@woocommerce/extension-tooling':
-        specifier: 1.5.0
-        version: 1.5.0
+        specifier: 1.6.0
+        version: 1.6.0
       '@wordpress/e2e-test-utils-playwright':
         specifier: 3.0.0
         version: 3.0.0(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))(@playwright/test@1.63.0)(@types/node@26.6.4)(supports-color@10.2.2)
@@ -2369,8 +2369,8 @@ packages:
     peerDependencies:
       eslint: ^9.22.0 || ^10.0.0
 
-  '@woocommerce/extension-tooling@1.5.0':
-    resolution: {integrity: sha512-klegcNr3fq9p/9rD9e5MKq6ukOWmOwvupqKlYX7qHbRa0dtS8uQfVpAtvLWjnoAUiefhs44X2A0je9Zonn4P+Q==}
+  '@woocommerce/extension-tooling@1.6.0':
+    resolution: {integrity: sha512-WR1CEfMLPv2wrPO7BgWpEZXcNsRdxSZTUZwMVcpH+/QvplDKqFY9G2x2fTMxwySuPA6iBljBzslQUwzbn1RBoA==}
     engines: {node: ^24.15.0}
     hasBin: true
 
@@ -9552,8 +9552,10 @@ snapshots:
       - typescript
       - vite
 
-  '@woocommerce/extension-tooling@1.5.0':
+  '@woocommerce/extension-tooling@1.6.0':
     dependencies:
+      js-yaml: 4.3.2
+      picomatch: 2.3.2
       uglify-js: 3.19.3
 
   '@wordpress/babel-preset-default@8.55.0(supports-color@10.2.2)':
