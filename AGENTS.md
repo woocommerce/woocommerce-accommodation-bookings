@@ -94,7 +94,7 @@ pnpm run env:test:stop      # Stop its containers (preserves data)
 pnpm run env:test:destroy   # Remove its containers and data
 ```
 
-`pnpm run test:e2e:setup` downloads the latest private `woocommerce-bookings.zip` and `woocommerce-bookings-availability.zip` into `deploy/e2e-dependencies/` (`bin/hooks/e2e-prepare.sh`) with `ORG_DOWNLOADS`, falling back to the GitHub CLI login. To test another Bookings version, put its release ZIP there yourself (for example `gh release download <tag> --repo woocommerce/woocommerce-bookings --pattern woocommerce-bookings.zip --dir deploy/e2e-dependencies --clobber`), then run `bash ./bin/e2e.sh start` and `pnpm run test:e2e:reset`, since `setup` downloads the latest again. State the version tested.
+`pnpm run test:e2e:setup` downloads the latest private `woocommerce-bookings.zip` and `woocommerce-bookings-availability.zip` into `deploy/e2e-dependencies/` (`bin/hooks/e2e-prepare.sh`) with the GitHub CLI login. CI takes them from the private dependencies broker instead. To test another Bookings version, put its release ZIP there yourself (for example `gh release download <tag> --repo woocommerce/woocommerce-bookings --pattern woocommerce-bookings.zip --dir deploy/e2e-dependencies --clobber`), then run `bash ./bin/e2e.sh start` and `pnpm run test:e2e:reset`, since `setup` downloads the latest again. State the version tested.
 
 ### Development Site
 
