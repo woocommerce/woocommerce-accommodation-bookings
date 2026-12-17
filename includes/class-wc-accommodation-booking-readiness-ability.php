@@ -10,14 +10,14 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Explain whether a room can be sold and why a requested stay is unavailable.
  *
- * @since x.x.x
- * @version x.x.x
+ * @since 1.6.0
+ * @version 1.6.0
  */
 class WC_Accommodation_Booking_Readiness_Ability {
 	/**
 	 * Register the read-only ability.
 	 *
-	 * @since x.x.x
+	 * @since 1.6.0
 	 * @return void
 	 */
 	public static function register() {
@@ -96,7 +96,7 @@ class WC_Accommodation_Booking_Readiness_Ability {
 	/**
 	 * Check product readiness and, when dates are provided, the requested stay.
 	 *
-	 * @since x.x.x
+	 * @since 1.6.0
 	 * @param array{product_id:int, arrival?:string, departure?:string, resource_id?:int} $input Ability input.
 	 * @return array<string,mixed>|WP_Error
 	 */
@@ -132,7 +132,7 @@ class WC_Accommodation_Booking_Readiness_Ability {
 	/**
 	 * Find configuration that prevents the room from being sold.
 	 *
-	 * @since x.x.x
+	 * @since 1.6.0
 	 * @param WC_Product_Accommodation_Booking                                         $product Room to check.
 	 * @param array{check_in:string, check_out:string, min_nights:int, max_nights:int} $rules Effective room rules.
 	 * @return list<string>
@@ -172,7 +172,7 @@ class WC_Accommodation_Booking_Readiness_Ability {
 	/**
 	 * Compare the requested stay with product rules before checking inventory.
 	 *
-	 * @since x.x.x
+	 * @since 1.6.0
 	 * @param WC_Product_Accommodation_Booking                                         $product Room to check.
 	 * @param array{check_in:string, check_out:string, min_nights:int, max_nights:int} $rules Effective room rules.
 	 * @param string                                                                   $arrival Requested arrival in store wall time.
@@ -260,7 +260,7 @@ class WC_Accommodation_Booking_Readiness_Ability {
 	/**
 	 * Parse a store-local date and time into a Bookings wall-clock timestamp.
 	 *
-	 * @since x.x.x
+	 * @since 1.6.0
 	 * @param string $value Store-local date and time.
 	 * @return int|null
 	 */

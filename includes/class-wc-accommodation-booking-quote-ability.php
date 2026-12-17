@@ -10,15 +10,15 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Read-only accommodation stay quote.
  *
- * @since x.x.x
- * @version x.x.x
+ * @since 1.6.0
+ * @version 1.6.0
  */
 class WC_Accommodation_Booking_Quote_Ability {
 
 	/**
 	 * Register a property-scoped quote.
 	 *
-	 * @since x.x.x
+	 * @since 1.6.0
 	 * @return void
 	 */
 	public static function register() {
@@ -103,7 +103,7 @@ class WC_Accommodation_Booking_Quote_Ability {
 	/**
 	 * Run storefront validation and pricing once for the full stay, including minimum stays.
 	 *
-	 * @since x.x.x
+	 * @since 1.6.0
 	 * @param array{product_id:int, arrival:string, departure:string, resource_id?:int, persons?:array<int,int>} $input Ability input.
 	 * @return array<string,mixed>|WP_Error
 	 */
@@ -251,7 +251,7 @@ class WC_Accommodation_Booking_Quote_Ability {
 	/**
 	 * Bookings 3.13+ scales resource charges for multiply and divide rates.
 	 *
-	 * @since x.x.x
+	 * @since 1.6.0
 	 * @param float                   $cost      Current charge.
 	 * @param float                   $surcharge Resource portion, updated in place.
 	 * @param array{0:string,1:mixed} $rule      Operation and amount from Bookings.
@@ -268,7 +268,7 @@ class WC_Accommodation_Booking_Quote_Ability {
 	/**
 	 * Check the filtered booking form still describes the requested nights.
 	 *
-	 * @since x.x.x
+	 * @since 1.6.0
 	 * @param mixed          $data      Filtered booking form.
 	 * @param string         $arrival   Local arrival date.
 	 * @param string         $departure Local departure date.
@@ -291,7 +291,7 @@ class WC_Accommodation_Booking_Quote_Ability {
 	/**
 	 * Check a filtered price or rate before doing arithmetic.
 	 *
-	 * @since x.x.x
+	 * @since 1.6.0
 	 * @param mixed $amount Filtered value.
 	 * @return bool
 	 */

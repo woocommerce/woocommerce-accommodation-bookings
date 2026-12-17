@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * WC Accommodation Bookings class
  *
  * @class   WC_Accommodation_Bookings_Plugin
- * @version x.x.x
+ * @version 1.6.0
  */
 class WC_Accommodation_Bookings_Plugin {
 
@@ -22,7 +22,7 @@ class WC_Accommodation_Bookings_Plugin {
 	 * Public stay rules returned by the accommodation abilities.
 	 *
 	 * @internal
-	 * @since x.x.x
+	 * @since 1.6.0
 	 * @var array<string,mixed>
 	 */
 	public const STAY_RULE_SCHEMA = array(
@@ -182,7 +182,7 @@ class WC_Accommodation_Bookings_Plugin {
 	/**
 	 * Expose readiness and stay diagnosis through the Abilities API.
 	 *
-	 * @since x.x.x
+	 * @since 1.6.0
 	 * @return void
 	 */
 	public function register_readiness_ability() {
@@ -193,7 +193,7 @@ class WC_Accommodation_Bookings_Plugin {
 	/**
 	 * Expose nightly charges through the Abilities API.
 	 *
-	 * @since x.x.x
+	 * @since 1.6.0
 	 * @return void
 	 */
 	public function register_quote_ability() {

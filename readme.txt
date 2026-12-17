@@ -6,7 +6,7 @@ Requires PHP: 7.4
 WC requires at least: 11.2
 WC tested up to: 11.3
 Tested up to: 7.2
-Stable tag: 1.5.0
+Stable tag: 1.6.0
 License: GNU General Public License v3.0
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 
@@ -42,6 +42,10 @@ Or use the automatic installation wizard through your admin panel, just search f
 If the prices shown on the product do not match the prices defined in the dashboard, the caching mechanism used for pricing calculation is most likely still using old information (e.g. when you updated the prices, or when changing a Bookable product to an Accommodation product). The quickest way to make sure that your prices are correct is to save your existing accommodation product again. The save will update the cache and the price on your site will now reflect what you have defined in your dashboard.
 
 == Changelog ==
+
+= 1.6.0 - 2026-12-17 =
+* Add - Add an ability to check accommodation readiness and explain why a stay is unavailable.
+* Add - Add a read-only ability to explain nightly rates and resource charges in an accommodation quote.
 
 = 1.5.0 - 2026-12-11 =
 * Add - Add a read-only ability to retrieve an accommodation product’s effective check-in, check-out, and stay rules.
