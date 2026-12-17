@@ -1,0 +1,4 @@
+Significance: minor
+Type: add
+
+Preview and apply minimum stays to selected properties through WP-CLI with a status for each property.
