@@ -33,7 +33,7 @@ jobs:
     # Bumps the versions on a new release/X.Y.Z branch and opens the release pull request.
     start:
         name: Start
-        uses: woocommerce/.github/.github/workflows/plugin-release-start.yml@49fc60bc5ee742a1dbd18771813dc5a07ad17bff # shared @ 2026-12-16
+        uses: woocommerce/.github/.github/workflows/plugin-release-start.yml@1535e14bc4c08280297770f428672f935eea68ca # shared @ 2026-12-16
         with:
           version: ${{ inputs.version }}
           wp_version: ${{ inputs.wp_version }}
