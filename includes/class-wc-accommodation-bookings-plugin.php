@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * WC Accommodation Bookings class
  *
  * @class   WC_Accommodation_Bookings_Plugin
- * @version 1.6.0
+ * @version x.x.x
  */
 class WC_Accommodation_Bookings_Plugin {
 
@@ -226,7 +226,7 @@ class WC_Accommodation_Bookings_Plugin {
 			'woocommerce-accommodation-bookings/get-stay-rules',
 			array(
 				'label'               => __( 'Get accommodation stay rules', 'woocommerce-accommodation-bookings' ),
-				'description'         => __( 'Read check-in, check-out, and stay limits for one accommodation product.', 'woocommerce-accommodation-bookings' ),
+				'description'         => 'Read check-in, check-out, and stay limits for one accommodation product.',
 				'category'            => 'woocommerce',
 				'input_schema'        => array(
 					'type'                 => 'object',
@@ -248,7 +248,7 @@ class WC_Accommodation_Bookings_Plugin {
 					$product_id = (int) $input['product_id'];
 					$product    = wc_get_product( $product_id );
 					if ( ! $product instanceof WC_Product_Accommodation_Booking ) {
-						return new WP_Error( 'woocommerce_accommodation_product_not_found', __( 'Accommodation product not found.', 'woocommerce-accommodation-bookings' ), array( 'status' => 404 ) );
+						return new WP_Error( 'woocommerce_accommodation_product_not_found', 'Accommodation product not found.', array( 'status' => 404 ) );
 					}
 
 					return array_intersect_key( $product->get_effective_stay_rules(), self::STAY_RULE_SCHEMA['properties'] );
