@@ -11,7 +11,7 @@ defined( 'ABSPATH' ) || exit;
  * Read-only accommodation stay quote.
  *
  * @since 1.6.0
- * @version 1.6.0
+ * @version x.x.x
  */
 class WC_Accommodation_Booking_Quote_Ability {
 
@@ -35,7 +35,7 @@ class WC_Accommodation_Booking_Quote_Ability {
 			'woocommerce-accommodation-bookings/explain-stay-quote',
 			array(
 				'label'               => __( 'Explain a stay quote', 'woocommerce-accommodation-bookings' ),
-				'description'         => __( 'Check a stay and explain each night before checkout. Rates include guest and resource charges. Rule references are zero-based positions in the saved rate_rules list. Total is the Bookings price before shop tax display, display_total is the storefront amount.', 'woocommerce-accommodation-bookings' ),
+				'description'         => 'Check a stay and explain each night before checkout. Rates include guest and resource charges. Rule references are zero-based positions in the saved rate_rules list. Total is the Bookings price before shop tax display, display_total is the storefront amount.',
 				'category'            => 'woocommerce',
 				'input_schema'        => array(
 					'type'                 => 'object',
@@ -44,7 +44,7 @@ class WC_Accommodation_Booking_Quote_Ability {
 						'resource_id' => $id,
 						'persons'     => array(
 							'type'                 => 'object',
-							'description'          => __( 'Guest counts by person type ID. Use 0 for an untyped group.', 'woocommerce-accommodation-bookings' ),
+							'description'          => 'Guest counts by person type ID. Use 0 for an untyped group.',
 							'additionalProperties' => $id,
 						),
 						'arrival'     => $date,
@@ -110,19 +110,19 @@ class WC_Accommodation_Booking_Quote_Ability {
 	public static function execute( $input ) {
 		$product = wc_get_product( $input['product_id'] );
 		if ( ! $product instanceof WC_Product_Accommodation_Booking || 'publish' !== $product->get_status( 'edit' ) || ! $product->is_purchasable() ) {
-			return new WP_Error( 'woocommerce_accommodation_product_not_found', __( 'Accommodation product not found.', 'woocommerce-accommodation-bookings' ), array( 'status' => 404 ) );
+			return new WP_Error( 'woocommerce_accommodation_product_not_found', 'Accommodation product not found.', array( 'status' => 404 ) );
 		}
 
 		// Calendar dates encode local nights, irrespective of how many hours the clocks span.
 		$arrival   = DateTimeImmutable::createFromFormat( '!Y-m-d', $input['arrival'], new DateTimeZone( 'UTC' ) );
 		$departure = DateTimeImmutable::createFromFormat( '!Y-m-d', $input['departure'], new DateTimeZone( 'UTC' ) );
 		if ( ! $arrival || ! $departure || $arrival->format( 'Y-m-d' ) !== $input['arrival'] || $departure->format( 'Y-m-d' ) !== $input['departure'] || $departure <= $arrival ) {
-			return new WP_Error( 'woocommerce_accommodation_invalid_stay_dates', __( 'Provide valid arrival and departure dates in the store timezone.', 'woocommerce-accommodation-bookings' ), array( 'status' => 400 ) );
+			return new WP_Error( 'woocommerce_accommodation_invalid_stay_dates', 'Provide valid arrival and departure dates in the store timezone.', array( 'status' => 400 ) );
 		}
 		$nights = (int) $arrival->diff( $departure )->days;
 		$rules  = $product->get_effective_stay_rules();
 		if ( $nights < $rules['min_nights'] || $nights > $rules['max_nights'] ) {
-			return new WP_Error( 'woocommerce_accommodation_invalid_length', __( 'The stay is outside the permitted number of nights.', 'woocommerce-accommodation-bookings' ), array( 'status' => 400 ) );
+			return new WP_Error( 'woocommerce_accommodation_invalid_length', 'The stay is outside the permitted number of nights.', array( 'status' => 400 ) );
 		}
 
 		$resource_id = (int) ( $input['resource_id'] ?? 0 );
@@ -139,13 +139,13 @@ class WC_Accommodation_Booking_Quote_Ability {
 		}
 		$data = wc_bookings_get_posted_data( $posted, $product );
 		if ( ! self::matches_stay( $data, $input['arrival'], $input['departure'], $nights, $persons ) ) {
-			return new WP_Error( 'woocommerce_accommodation_invalid_stay', __( 'The requested stay could not be verified.', 'woocommerce-accommodation-bookings' ), array( 'status' => 400 ) );
+			return new WP_Error( 'woocommerce_accommodation_invalid_stay', 'The requested stay could not be verified.', array( 'status' => 400 ) );
 		}
 		// Bookings chooses the room for properties with automatic assignment.
 		$assigned = (int) ( $data['_resource_id'] ?? 0 );
 		$resource = $assigned && $product->has_resources() ? $product->get_resource( $assigned ) : false;
 		if ( ( $resource_id && $resource_id !== $assigned ) || ( $product->has_resources() && ( ! $resource || 'publish' !== get_post_status( $assigned ) ) ) ) {
-			return new WP_Error( 'woocommerce_accommodation_invalid_resource', __( 'Choose an available resource assigned to this property.', 'woocommerce-accommodation-bookings' ), array( 'status' => 400 ) );
+			return new WP_Error( 'woocommerce_accommodation_invalid_resource', 'Choose an available resource assigned to this property.', array( 'status' => 400 ) );
 		}
 
 		$total = WC_Bookings_Cost_Calculation::calculate_booking_cost( $data, $product );
@@ -153,7 +153,7 @@ class WC_Accommodation_Booking_Quote_Ability {
 			return $total;
 		}
 		if ( ! self::valid_amount( $total ) ) {
-			return new WP_Error( 'woocommerce_accommodation_invalid_quote', __( 'The stay price could not be calculated.', 'woocommerce-accommodation-bookings' ), array( 'status' => 503 ) );
+			return new WP_Error( 'woocommerce_accommodation_invalid_quote', 'The stay price could not be calculated.', array( 'status' => 503 ) );
 		}
 
 		$base       = max( 0.0, (float) $product->get_cost() );

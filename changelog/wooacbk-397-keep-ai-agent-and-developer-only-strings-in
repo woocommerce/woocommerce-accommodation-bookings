@@ -1,0 +1,4 @@
+Significance: patch
+Type: tweak
+
+Kept AI ability descriptions, ability errors and REST schema descriptions in English, so they are no longer sent for translation.

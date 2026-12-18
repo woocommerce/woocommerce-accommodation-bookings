@@ -11,7 +11,7 @@ defined( 'ABSPATH' ) || exit;
  * Expose store defaults and effective product policies through existing resources.
  *
  * @internal
- * @version 1.5.0
+ * @version x.x.x
  */
 class WC_Accommodation_Booking_Stay_REST {
 
@@ -32,7 +32,7 @@ class WC_Accommodation_Booking_Stay_REST {
 		$source = array(
 			'type'        => 'string',
 			'enum'        => array( 'store_default', 'product_filter', 'start_of_day_fallback', 'check_in_fallback' ),
-			'description' => __( 'A product filter is reported when it changes the store time.', 'woocommerce-accommodation-bookings' ),
+			'description' => 'A product filter is reported when it changes the store time.',
 		);
 		register_rest_field(
 			'product',
@@ -40,7 +40,7 @@ class WC_Accommodation_Booking_Stay_REST {
 			array(
 				'get_callback' => array( self::class, 'get_product_rules' ),
 				'schema'       => array(
-					'description' => __( 'Effective times, stay lengths, and rates when reading a single accommodation product you can edit.', 'woocommerce-accommodation-bookings' ),
+					'description' => 'Effective times, stay lengths, and rates when reading a single accommodation product you can edit.',
 					'type'        => array( 'object', 'null' ),
 					'context'     => array( 'view', 'edit' ),
 					'readonly'    => true,
@@ -53,7 +53,7 @@ class WC_Accommodation_Booking_Stay_REST {
 						'max_nights'       => array( 'type' => 'integer' ),
 						'booking_cost'     => array(
 							'type'        => 'string',
-							'description' => __( 'Base charge for the whole booking before rates and extras.', 'woocommerce-accommodation-bookings' ),
+							'description' => 'Base charge for the whole booking before rates and extras.',
 						),
 						'nightly_rate'     => array( 'type' => 'string' ),
 						'rate_rules'       => array(

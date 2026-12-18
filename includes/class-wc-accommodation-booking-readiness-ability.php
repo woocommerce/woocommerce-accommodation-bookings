@@ -11,7 +11,7 @@ defined( 'ABSPATH' ) || exit;
  * Explain whether a room can be sold and why a requested stay is unavailable.
  *
  * @since 1.6.0
- * @version 1.6.0
+ * @version x.x.x
  */
 class WC_Accommodation_Booking_Readiness_Ability {
 	/**
@@ -24,13 +24,13 @@ class WC_Accommodation_Booking_Readiness_Ability {
 		$date = array(
 			'type'        => 'string',
 			'pattern'     => '^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2})?)?$',
-			'description' => __( 'Store-local date, optionally with a time. A date alone uses the product’s check time.', 'woocommerce-accommodation-bookings' ),
+			'description' => 'Store-local date, optionally with a time. A date alone uses the product’s check time.',
 		);
 		wp_register_ability(
 			'woocommerce-accommodation-bookings/check-stay-readiness',
 			array(
 				'label'               => __( 'Check accommodation stay readiness', 'woocommerce-accommodation-bookings' ),
-				'description'         => __( 'Check whether a room is ready to sell and explain what blocks a requested stay.', 'woocommerce-accommodation-bookings' ),
+				'description'         => 'Check whether a room is ready to sell and explain what blocks a requested stay.',
 				'category'            => 'woocommerce',
 				'input_schema'        => array(
 					'type'                 => 'object',
@@ -103,7 +103,7 @@ class WC_Accommodation_Booking_Readiness_Ability {
 	public static function execute( $input ) {
 		$product = wc_get_product( $input['product_id'] );
 		if ( ! $product instanceof WC_Product_Accommodation_Booking ) {
-			return new WP_Error( 'woocommerce_accommodation_product_not_found', __( 'Accommodation product not found.', 'woocommerce-accommodation-bookings' ), array( 'status' => 404 ) );
+			return new WP_Error( 'woocommerce_accommodation_product_not_found', 'Accommodation product not found.', array( 'status' => 404 ) );
 		}
 
 		$rules  = array_intersect_key( $product->get_effective_stay_rules(), WC_Accommodation_Bookings_Plugin::STAY_RULE_SCHEMA['properties'] );
@@ -118,7 +118,7 @@ class WC_Accommodation_Booking_Readiness_Ability {
 			return $result;
 		}
 		if ( ! isset( $input['arrival'], $input['departure'] ) ) {
-			return new WP_Error( 'woocommerce_accommodation_invalid_stay_dates', __( 'Provide both an arrival and a departure.', 'woocommerce-accommodation-bookings' ), array( 'status' => 400 ) );
+			return new WP_Error( 'woocommerce_accommodation_invalid_stay_dates', 'Provide both an arrival and a departure.', array( 'status' => 400 ) );
 		}
 
 		$stay = self::check_stay( $product, $rules, $input['arrival'], $input['departure'], $input['resource_id'] ?? 0, ! $issues );
@@ -200,7 +200,7 @@ class WC_Accommodation_Booking_Readiness_Ability {
 		$start          = 10 === strlen( $arrival ) ? $expected_start : self::parse_wall_time( $arrival );
 		$end            = 10 === strlen( $departure ) ? $expected_end : self::parse_wall_time( $departure );
 		if ( null === $start || null === $end || null === $expected_start || null === $expected_end || substr( $departure, 0, 10 ) < substr( $arrival, 0, 10 ) ) {
-			return new WP_Error( 'woocommerce_accommodation_invalid_stay_dates', __( 'Provide valid arrival and departure dates in the store timezone.', 'woocommerce-accommodation-bookings' ), array( 'status' => 400 ) );
+			return new WP_Error( 'woocommerce_accommodation_invalid_stay_dates', 'Provide valid arrival and departure dates in the store timezone.', array( 'status' => 400 ) );
 		}
 
 		$nights = (int) floor( $expected_end / DAY_IN_SECONDS ) - (int) floor( $expected_start / DAY_IN_SECONDS );
@@ -247,7 +247,7 @@ class WC_Accommodation_Booking_Readiness_Ability {
 			return $availability;
 		}
 		if ( ! is_array( $availability ) || ! isset( $availability['available'] ) || ! is_bool( $availability['available'] ) ) {
-			return new WP_Error( 'woocommerce_accommodation_invalid_availability', __( 'The booking availability could not be checked.', 'woocommerce-accommodation-bookings' ), array( 'status' => 503 ) );
+			return new WP_Error( 'woocommerce_accommodation_invalid_availability', 'The booking availability could not be checked.', array( 'status' => 503 ) );
 		}
 		$result['available']      = $availability['available'];
 		$result['reason']         = $availability['reason'] ?? null;
