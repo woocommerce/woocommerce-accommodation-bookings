@@ -186,6 +186,17 @@ The `Check changelog` CI job requires a change file unless the pull request has 
 
 Composer installs `woocommerce/extension-changelogger` as a development dependency. The plugin configures the formatter under `extra.changelogger` in `composer.json`.
 
+## Admin UI and design system
+
+New admin screens and changes to existing ones follow the WordPress Design System (WPDS), so merchants meet the same controls and patterns here as in WordPress and WooCommerce.
+
+- Start from existing WordPress and WooCommerce patterns. In React screens, use `@wordpress/ui` or `@wordpress/components`. The [`@wordpress/ui` agent skill](https://github.com/WordPress/gutenberg/blob/trunk/packages/ui/skills/wp-package-ui/SKILL.md) ships with the package.
+- On PHP screens, use standard WordPress admin markup and classes for controls, such as `button`, `form-table`, `notice` and `widefat`. Don't restyle core controls in plugin CSS. When you change a screen, remove the plugin rules that override core control styling.
+- Keep any interim styling in a thin, separate layer that is easy to remove. Use WPDS design tokens once they are available. They are expected from WordPress 7.3, and their names may still change.
+- When a shared component or pattern doesn't fit, say so and explain the fallback. Don't override the component without saying why.
+- Check both appearance and behavior, and make sure the hooks other plugins use to add fields to the screen still work.
+- References: [wordpress.org/design](https://wordpress.org/design), the [WordPress Storybook](https://wordpress.github.io/gutenberg/?path=/docs/introduction--page) and the [WooCommerce extension UX guidelines](https://developer.woocommerce.com/docs/extensions/ux-guidelines-extensions/).
+
 ## Shared tooling
 
 The standard caller workflows in `.github/workflows/` and the common `bin/` scripts are shared across the extension repositories. Extensions that run E2E share `bin/e2e.sh`. Some extensions have additional workflows for build previews, snapshots, or other repo-specific checks. Keep shared tooling in sync across its callers. The following settings and files vary by extension.
