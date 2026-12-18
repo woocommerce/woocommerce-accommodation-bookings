@@ -105,7 +105,7 @@ wp wc product get "$product_id" --fields=accommodation_stay_rules --format=json 
 
 The field reports effective check-in and check-out, their sources, night limits, rates, and resources. A fixed time supplied by the existing product filter keeps its value when the store default changes. The product field is read-only.
 
-WooCommerce 11.3 does not register `wp wc setting`. Use the authenticated WooCommerce REST API to read or update store defaults at `/wc/v3/settings/accommodation-bookings/check_in` and `/wc/v3/settings/accommodation-bookings/check_out`. Send a `value` such as `"16:00"` in a `PUT` request, then rerun the product command to verify the effective time. WP-CLI uses `--context` for its own bootstrap. The product command above works with its default REST context.
+WooCommerce 11.3 and 11.4 do not register `wp wc setting`. Use the authenticated WooCommerce REST API to read or update store defaults at `/wc/v3/settings/accommodation-bookings/check_in` and `/wc/v3/settings/accommodation-bookings/check_out`. Send a `value` such as `"16:00"` in a `PUT` request, then rerun the product command to verify the effective time. WP-CLI uses `--context` for its own bootstrap. The product command above works with its default REST context.
 
 ## Deployment
 

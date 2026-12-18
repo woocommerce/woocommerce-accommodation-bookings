@@ -10,8 +10,8 @@
  * Text Domain: woocommerce-accommodation-bookings
  * Domain Path: /languages
  * Requires at least: 7.1
- * WC tested up to: 11.3
- * WC requires at least: 11.2
+ * WC tested up to: 11.4
+ * WC requires at least: 11.3
  * PHP tested up to: 8.4
  * Requires PHP: 7.4
  *
