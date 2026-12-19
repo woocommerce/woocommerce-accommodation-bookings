@@ -43,7 +43,7 @@ If the prices shown on the product do not match the prices defined in the dashbo
 
 == Changelog ==
 
-= 1.6.1 - 2026-12-19 =
+= 1.6.1 - 2026-12-21 =
 * Tweak - Kept AI ability descriptions, ability errors and REST schema descriptions in English, so they are no longer sent for translation.
 * Tweak - Raised minimum required WooCommerce to 11.3 and declared compatibility with WooCommerce 11.4.
 
