@@ -138,8 +138,14 @@ class Accommodation_Minimum_Stay_CLI_Test extends WP_UnitTestCase {
 		);
 		$change['version'] = self::review_stays( array( $change ), false )[0]['result']['version'];
 		$results           = array(
-			array( 'preview', array() ),
-			array( 'apply', array( 'changed' => 'no' ) ),
+			array( 'preview', array( 'product_id' => $room->get_id() ) ),
+			array(
+				'apply',
+				array(
+					'product_id' => $room->get_id(),
+					'changed'    => 'no',
+				),
+			),
 			array(
 				'apply',
 				array(
