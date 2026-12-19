@@ -118,9 +118,9 @@ class Accommodation_Minimum_Stay_Test extends WP_UnitTestCase {
 		$invalid_data = static fn() => new WP_Error( 'invalid_booking' );
 		add_filter( 'woocommerce_booking_form_get_posted_data', $invalid_data, 99 );
 		try {
-			$error = $preview->execute( $input );
-			$this->assertWPError( $error );
-			$this->assertSame( 'woocommerce_accommodation_stay_unavailable', $error->get_error_code() );
+			$review = $preview->execute( $input );
+			$this->assertNotWPError( $review );
+			$this->assertSame( array_fill( 0, 6, false ), array_merge( array_column( array_column( $review['stays'], 'before' ), 'sellable' ), array_column( array_column( $review['stays'], 'after' ), 'sellable' ) ) );
 		} finally {
 			remove_filter( 'woocommerce_booking_form_get_posted_data', $invalid_data, 99 );
 		}
@@ -170,7 +170,8 @@ class Accommodation_Minimum_Stay_Test extends WP_UnitTestCase {
 		$second->save();
 		unset( $input['version'] );
 		$input['product_id'] = $typed->get_id();
-		$this->assertWPError( $preview->execute( $input ) );
+		// Bookings ignores an untyped count for a room with guest types.
+		$this->assertSame( array( false, false, false ), array_column( array_column( $preview->execute( $input )['stays'], 'after' ), 'sellable' ) );
 		$input['persons'] = array(
 			$person->get_id() => 2,
 			$second->get_id() => 1,

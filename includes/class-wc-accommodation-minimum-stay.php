@@ -137,9 +137,6 @@ class WC_Accommodation_Minimum_Stay {
 			return new WP_Error( 'woocommerce_accommodation_stay_resource', 'Choose an assigned resource for this property.', array( 'status' => 400 ) );
 		}
 		$persons = array_map( 'intval', $input['persons'] ?? array() );
-		if ( $product->has_persons() && ! $persons && ! $product->has_person_types() ) {
-			$persons = array( 0 => max( 1, (int) $product->get_min_persons() ) );
-		}
 		if ( $product->has_persons() !== (bool) $persons ) {
 			return new WP_Error( 'woocommerce_accommodation_stay_guests', 'Provide the applicable guest counts for this property.', array( 'status' => 400 ) );
 		}
@@ -199,9 +196,6 @@ class WC_Accommodation_Minimum_Stay {
 		$policy = wp_json_encode( array( get_current_blog_id(), get_current_user_id(), $defaults, $review, $rates( $product ) ) );
 		if ( false === $policy ) {
 			return new WP_Error( 'woocommerce_accommodation_stay_invalid_policy', 'The stay policy could not be verified.', array( 'status' => 400 ) );
-		}
-		if ( ! array_filter( array_column( array_column( $stays, 'before' ), 'sellable' ) ) && ! array_filter( array_column( array_column( $stays, 'after' ), 'sellable' ) ) ) {
-			return new WP_Error( 'woocommerce_accommodation_stay_unavailable', 'Choose an arrival and guest selection with an available example stay.', array( 'status' => 409 ) );
 		}
 		$review['version'] = wp_hash( $policy );
 		if ( ! $apply ) {
