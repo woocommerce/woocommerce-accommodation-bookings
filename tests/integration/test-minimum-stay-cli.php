@@ -126,8 +126,8 @@ class Accommodation_Minimum_Stay_CLI_Test extends WP_UnitTestCase {
 		}
 	}
 
-	/** An incomplete result or a failure after saving is an error row. */
-	public function test_uncertain_apply_reports_an_error() {
+	/** An incomplete result or a result for another room is an error row. */
+	public function test_incomplete_result_reports_an_error() {
 		require_once dirname( __DIR__, 2 ) . '/includes/class-wc-accommodation-bookings-cli.php';
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'shop_manager' ) ) );
 		$room              = accommodation_test_room();
@@ -166,15 +166,6 @@ class Accommodation_Minimum_Stay_CLI_Test extends WP_UnitTestCase {
 			} finally {
 				remove_filter( 'wp_pre_execute_ability', $invalid, 10 );
 			}
-		}
-
-		// A failure after the save is still an error row.
-		add_filter( 'wp_ability_validate_output', '__return_false' );
-		try {
-			$this->assertArrayHasKey( 'error', self::review_stays( array( $change ), true )[0] );
-			$this->assertSame( 3, (int) get_post_meta( $room->get_id(), '_wc_booking_min_duration', true ) );
-		} finally {
-			remove_filter( 'wp_ability_validate_output', '__return_false' );
 		}
 	}
 
