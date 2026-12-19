@@ -35,7 +35,7 @@ class WC_Accommodation_Minimum_Stay {
 				'resource_id' => $positive,
 				'persons'     => array(
 					'type'                 => 'object',
-					'description'          => __( 'Guest counts by person type. Use 0 for an untyped group.', 'woocommerce-accommodation-bookings' ),
+					'description'          => 'Guest counts by person type ID. Use 0 for an untyped group.',
 					'additionalProperties' => $positive,
 				),
 				'arrival'     => array(
@@ -61,7 +61,7 @@ class WC_Accommodation_Minimum_Stay {
 				'woocommerce-accommodation-bookings/' . $action . '-minimum-stay',
 				array(
 					'label'               => $apply ? __( 'Apply a minimum stay', 'woocommerce-accommodation-bookings' ) : __( 'Preview a minimum stay', 'woocommerce-accommodation-bookings' ),
-					'description'         => $apply ? __( 'After approval, submit the reviewed room, arrival, minimum nights, resource and preview version.', 'woocommerce-accommodation-bookings' ) : __( 'Compare availability and prices around a proposed minimum stay without reserving the room.', 'woocommerce-accommodation-bookings' ),
+					'description'         => $apply ? 'After approval, submit the reviewed room, arrival, minimum nights, resource and preview version.' : 'Compare availability and prices around a proposed minimum stay without reserving the room.',
 					'category'            => 'woocommerce',
 					'input_schema'        => $schema,
 					'output_schema'       => array(
@@ -123,32 +123,32 @@ class WC_Accommodation_Minimum_Stay {
 		$resource_id = (int) ( $input['resource_id'] ?? 0 );
 		$arrival     = DateTimeImmutable::createFromFormat( '!Y-m-d', $input['arrival'], new DateTimeZone( 'UTC' ) );
 		if ( ! current_user_can( 'edit_post', $id ) ) {
-			return new WP_Error( 'woocommerce_accommodation_stay_forbidden', __( 'You cannot edit this property.', 'woocommerce-accommodation-bookings' ), array( 'status' => 403 ) );
+			return new WP_Error( 'woocommerce_accommodation_stay_forbidden', 'You cannot edit this property.', array( 'status' => 403 ) );
 		}
 		$product = wc_get_product( $id );
 		if ( ! $product instanceof WC_Product_Accommodation_Booking || 'publish' !== $product->get_status( 'edit' ) || ! $product->is_purchasable() ) {
-			return new WP_Error( 'woocommerce_accommodation_stay_ineligible', __( 'Choose an available accommodation product.', 'woocommerce-accommodation-bookings' ), array( 'status' => 400 ) );
+			return new WP_Error( 'woocommerce_accommodation_stay_ineligible', 'Choose an available accommodation product.', array( 'status' => 400 ) );
 		}
 		$rules = $product->get_effective_stay_rules();
 		if ( ! $arrival || $arrival->format( 'Y-m-d' ) !== $input['arrival'] || $minimum < 1 || $minimum > $rules['max_nights'] || $minimum > (int) $product->get_max_duration( 'edit' ) ) {
-			return new WP_Error( 'woocommerce_accommodation_stay_invalid', __( 'Choose a valid arrival and minimum within the maximum stay.', 'woocommerce-accommodation-bookings' ), array( 'status' => 400 ) );
+			return new WP_Error( 'woocommerce_accommodation_stay_invalid', 'Choose a valid arrival and minimum within the maximum stay.', array( 'status' => 400 ) );
 		}
 		if ( ( $resource_id && ( ! $product->has_resources() || ! $product->is_resource_assignment_type( 'customer' ) || ! in_array( $resource_id, array_map( 'intval', $product->get_resource_ids() ), true ) || 'publish' !== get_post_status( $resource_id ) ) ) || ( ! $resource_id && $product->has_resources() && $product->is_resource_assignment_type( 'customer' ) ) ) {
-			return new WP_Error( 'woocommerce_accommodation_stay_resource', __( 'Choose an assigned resource for this property.', 'woocommerce-accommodation-bookings' ), array( 'status' => 400 ) );
+			return new WP_Error( 'woocommerce_accommodation_stay_resource', 'Choose an assigned resource for this property.', array( 'status' => 400 ) );
 		}
 		$persons = array_map( 'intval', $input['persons'] ?? array() );
 		if ( $product->has_persons() && ! $persons && ! $product->has_person_types() ) {
 			$persons = array( 0 => max( 1, (int) $product->get_min_persons() ) );
 		}
 		if ( $product->has_persons() !== (bool) $persons ) {
-			return new WP_Error( 'woocommerce_accommodation_stay_guests', __( 'Provide the applicable guest counts for this property.', 'woocommerce-accommodation-bookings' ), array( 'status' => 400 ) );
+			return new WP_Error( 'woocommerce_accommodation_stay_guests', 'Provide the applicable guest counts for this property.', array( 'status' => 400 ) );
 		}
 		ksort( $persons );
 		$proposed = clone $product;
 		$proposed->set_min_duration( $minimum );
 		$saved = (int) $product->get_min_duration( 'edit' );
 		if ( $rules['min_nights'] !== $saved || (int) $proposed->get_min_duration() !== $minimum ) {
-			return new WP_Error( 'woocommerce_accommodation_stay_filtered', __( 'A filter controls this minimum stay.', 'woocommerce-accommodation-bookings' ), array( 'status' => 409 ) );
+			return new WP_Error( 'woocommerce_accommodation_stay_filtered', 'A filter controls this minimum stay.', array( 'status' => 409 ) );
 		}
 		$defaults = array();
 		foreach ( array( 'in', 'out' ) as $type ) {
@@ -202,16 +202,16 @@ class WC_Accommodation_Minimum_Stay {
 		};
 		$policy = wp_json_encode( array( get_current_blog_id(), get_current_user_id(), $defaults, $review, $rates( $product ) ) );
 		if ( false === $policy ) {
-			return new WP_Error( 'woocommerce_accommodation_stay_invalid_policy', __( 'The stay policy could not be verified.', 'woocommerce-accommodation-bookings' ), array( 'status' => 400 ) );
+			return new WP_Error( 'woocommerce_accommodation_stay_invalid_policy', 'The stay policy could not be verified.', array( 'status' => 400 ) );
 		}
 		if ( ! array_filter( array_column( array_column( $stays, 'before' ), 'sellable' ) ) && ! array_filter( array_column( array_column( $stays, 'after' ), 'sellable' ) ) ) {
-			return new WP_Error( 'woocommerce_accommodation_stay_unavailable', __( 'Choose an arrival and guest selection with an available example stay.', 'woocommerce-accommodation-bookings' ), array( 'status' => 409 ) );
+			return new WP_Error( 'woocommerce_accommodation_stay_unavailable', 'Choose an arrival and guest selection with an available example stay.', array( 'status' => 409 ) );
 		}
 		$review['version'] = wp_hash( $policy );
 		if ( ! $apply ) {
 			return $review;
 		}
-		$conflict = new WP_Error( 'woocommerce_accommodation_stay_conflict', __( 'The stay or its availability changed. Preview it again.', 'woocommerce-accommodation-bookings' ), array( 'status' => 409 ) );
+		$conflict = new WP_Error( 'woocommerce_accommodation_stay_conflict', 'The stay or its availability changed. Preview it again.', array( 'status' => 409 ) );
 		if ( empty( $input['version'] ) || ! hash_equals( $review['version'], $input['version'] ) ) {
 			return $conflict;
 		}
@@ -227,7 +227,7 @@ class WC_Accommodation_Minimum_Stay {
 			$current->save();
 			$product = wc_get_product( $id );
 			if ( ! $product instanceof WC_Product_Accommodation_Booking || (int) $product->get_min_duration( 'edit' ) !== $minimum ) {
-				return new WP_Error( 'woocommerce_accommodation_stay_save_failed', __( 'The minimum stay could not be saved.', 'woocommerce-accommodation-bookings' ), array( 'status' => 500 ) );
+				return new WP_Error( 'woocommerce_accommodation_stay_save_failed', 'The minimum stay could not be saved.', array( 'status' => 500 ) );
 			}
 		}
 		return array(
