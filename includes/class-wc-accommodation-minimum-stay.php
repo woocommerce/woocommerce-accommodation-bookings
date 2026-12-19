@@ -129,7 +129,7 @@ class WC_Accommodation_Minimum_Stay {
 		if ( ! $product instanceof WC_Product_Accommodation_Booking || 'publish' !== $product->get_status( 'edit' ) || ! $product->is_purchasable() ) {
 			return new WP_Error( 'woocommerce_accommodation_stay_ineligible', 'Choose an available accommodation product.', array( 'status' => 400 ) );
 		}
-		$rules = $product->get_effective_stay_rules();
+		$rules = self::rules( $product );
 		if ( ! $arrival || $arrival->format( 'Y-m-d' ) !== $input['arrival'] || $minimum < 1 || $minimum > $rules['max_nights'] || $minimum > (int) $product->get_max_duration( 'edit' ) ) {
 			return new WP_Error( 'woocommerce_accommodation_stay_invalid', 'Choose a valid arrival and minimum within the maximum stay.', array( 'status' => 400 ) );
 		}
@@ -150,14 +150,10 @@ class WC_Accommodation_Minimum_Stay {
 		if ( $rules['min_nights'] !== $saved || (int) $proposed->get_min_duration() !== $minimum ) {
 			return new WP_Error( 'woocommerce_accommodation_stay_filtered', 'A filter controls this minimum stay.', array( 'status' => 409 ) );
 		}
-		$defaults = array();
-		foreach ( array( 'in', 'out' ) as $type ) {
-			$key              = 'check_' . $type;
-			$defaults[ $key ] = $product->get_store_check_time( $type );
-			if ( 'store_time_with_product_filter' === $rules[ $key . '_source' ] ) {
-				$rules[ $key . '_source' ] = $rules[ $key ] === $defaults[ $key ] ? 'store_default' : 'product_filter';
-			}
-		}
+		$defaults = array(
+			'check_in'  => $product->get_store_check_time( 'in' ),
+			'check_out' => $product->get_store_check_time( 'out' ),
+		);
 
 		$compare = static function () use ( $minimum, $arrival, $product, $proposed, $resource_id, $persons ) {
 			$stays = array();
@@ -234,9 +230,26 @@ class WC_Accommodation_Minimum_Stay {
 			'product_id' => $id,
 			'min_nights' => $minimum,
 			'changed'    => $saved !== $minimum,
-			'rules'      => $product->get_effective_stay_rules(),
+			'rules'      => self::rules( $product ),
 			'boundary'   => self::quote( $product, $arrival, $minimum, $resource_id, $persons ),
 		);
+	}
+
+	/**
+	 * Read effective stay rules with the check time sources the stay rules REST field reports.
+	 *
+	 * @param WC_Product_Accommodation_Booking $product Room.
+	 * @return array{check_in: string, check_out: string, min_nights: int, max_nights: int, check_in_source: string, check_out_source: string}
+	 */
+	private static function rules( $product ) {
+		$rules = $product->get_effective_stay_rules();
+		foreach ( array( 'in', 'out' ) as $type ) {
+			$key = 'check_' . $type;
+			if ( 'store_time_with_product_filter' === $rules[ $key . '_source' ] ) {
+				$rules[ $key . '_source' ] = $rules[ $key ] === $product->get_store_check_time( $type ) ? 'store_default' : 'product_filter';
+			}
+		}
+		return $rules;
 	}
 
 	/**
