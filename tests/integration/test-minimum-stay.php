@@ -11,41 +11,26 @@
  * @version x.x.x
  */
 class Accommodation_Minimum_Stay_Test extends WP_UnitTestCase {
-	/** A previously saved zero can be reviewed, but a new minimum must be positive. */
-	public function test_zero_saved_minimum() {
-		wp_set_current_user( self::factory()->user->create( array( 'role' => 'shop_manager' ) ) );
-		$room    = accommodation_test_room( array( 'min_duration' => 0 ) );
-		$preview = wp_get_ability( 'woocommerce-accommodation-bookings/preview-minimum-stay' );
-		$input   = array(
-			'product_id' => $room->get_id(),
-			'arrival'    => gmdate( 'Y-m-d', strtotime( '+12 days' ) ),
-			'min_nights' => 3,
-		);
-		$this->assertWPError( $preview->execute( array( 'min_nights' => 0 ) + $input ) );
-		$review = $preview->execute( $input );
-		$this->assertNotWPError( $review );
-		$this->assertSame( 0, $review['saved'] );
-	}
-
-	/** Preview, deny, commit and check the same dates through the storefront quote. */
+	/** Preview, deny, commit and check the same dates through the storefront quote. A saved zero can be reviewed, but a new minimum must be positive. */
 	public function test_minimum_stay_approval() {
 		$product = accommodation_test_room();
 		$id      = $product->get_id();
 		$preview = wp_get_ability( 'woocommerce-accommodation-bookings/preview-minimum-stay' );
 		$apply   = wp_get_ability( 'woocommerce-accommodation-bookings/apply-minimum-stay' );
-		$this->assertInstanceOf( WP_Ability::class, $preview );
-		$this->assertInstanceOf( WP_Ability::class, $apply );
-		$input = array(
+		$input   = array(
 			'product_id' => $id,
 			'min_nights' => 3,
 			'arrival'    => gmdate( 'Y-m-d', strtotime( '+12 days' ) ),
 		);
-		$times = get_option( 'woocommerce_accommodation_bookings_times_settings' );
-		$count = wp_count_posts( 'wc_booking' );
+		$times   = get_option( 'woocommerce_accommodation_bookings_times_settings' );
+		$count   = wp_count_posts( 'wc_booking' );
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'customer' ) ) );
 		$this->assertWPError( $preview->execute( $input ) );
 		$editor = self::factory()->user->create( array( 'role' => 'shop_manager' ) );
 		wp_set_current_user( $editor );
+		$this->assertWPError( $preview->execute( array( 'min_nights' => 0 ) + $input ) );
+		$zero = accommodation_test_room( array( 'min_duration' => 0 ) );
+		$this->assertSame( 0, $preview->execute( array( 'product_id' => $zero->get_id() ) + $input )['saved'] );
 		$review = $preview->execute( $input );
 		$this->assertNotWPError( $review );
 		$this->assertSame( 1, $review['saved'] );
@@ -59,12 +44,12 @@ class Accommodation_Minimum_Stay_Test extends WP_UnitTestCase {
 		$this->assertSame( 300.0, $review['stays'][1]['after']['quote'] );
 		$this->assertSame( 400.0, $review['stays'][2]['after']['quote'] );
 		$this->assertSame( 1, (int) get_post_meta( $id, '_wc_booking_min_duration', true ) );
-		$this->assertWPError( $apply->execute( $input ) );
+		$this->assertSame( 'ability_invalid_input', $apply->execute( $input )->get_error_code() );
 		$input['version'] = $review['version'];
 		wp_set_current_user( 0 );
 		$this->assertWPError( $apply->execute( $input ) );
 		wp_set_current_user( $editor );
-		$this->assertWPError( $apply->execute( array( 'min_nights' => 2 ) + $input ) );
+		$this->assertSame( 'woocommerce_accommodation_stay_conflict', $apply->execute( array( 'min_nights' => 2 ) + $input )->get_error_code() );
 		$receipt = $apply->execute( $input );
 		$this->assertNotWPError( $receipt );
 		$this->assertSame( $review['stays'][1]['after'], $receipt['boundary'] );
@@ -150,7 +135,7 @@ class Accommodation_Minimum_Stay_Test extends WP_UnitTestCase {
 		$this->assertSame( 400.0, $review['stays'][1]['after']['quote'] );
 		$input['version'] = $review['version'];
 		$input['persons'] = array( 0 => 1 );
-		$this->assertWPError( $apply->execute( $input ) );
+		$this->assertSame( 'woocommerce_accommodation_stay_conflict', $apply->execute( $input )->get_error_code() );
 		$this->assertSame( 1, (int) get_post_meta( $product->get_id(), '_wc_booking_min_duration', true ) );
 		$typed  = accommodation_test_room(
 			array(
@@ -215,7 +200,7 @@ class Accommodation_Minimum_Stay_Test extends WP_UnitTestCase {
 				'resource_ids'         => array( $resource ),
 			)
 		);
-		$this->assertWPError( $preview->execute( array( 'product_id' => $auto->get_id() ) + $input ) );
+		$this->assertSame( 'woocommerce_accommodation_stay_resource', $preview->execute( array( 'product_id' => $auto->get_id() ) + $input )->get_error_code() );
 		$review = $preview->execute( $input );
 		$this->assertNotWPError( $review );
 		update_option(
@@ -225,11 +210,11 @@ class Accommodation_Minimum_Stay_Test extends WP_UnitTestCase {
 				'check_out' => '10:15',
 			)
 		);
-		$this->assertWPError( $apply->execute( $input + array( 'version' => $review['version'] ) ) );
+		$this->assertSame( 'woocommerce_accommodation_stay_conflict', $apply->execute( $input + array( 'version' => $review['version'] ) )->get_error_code() );
 		$review = $preview->execute( $input );
 		$product->set_block_cost( 125 );
 		$product->save();
-		$this->assertWPError( $apply->execute( $input + array( 'version' => $review['version'] ) ) );
+		$this->assertSame( 'woocommerce_accommodation_stay_conflict', $apply->execute( $input + array( 'version' => $review['version'] ) )->get_error_code() );
 		$review = $preview->execute( $input );
 		$this->assertTrue( $review['stays'][1]['after']['sellable'] );
 		$booking = new WC_Booking();
@@ -239,42 +224,59 @@ class Accommodation_Minimum_Stay_Test extends WP_UnitTestCase {
 		$booking->set_end( strtotime( $review['stays'][1]['departure'] . ' 10:15' ) );
 		$booking->set_status( 'confirmed' );
 		$booking->save();
-		$this->assertWPError( $apply->execute( $input + array( 'version' => $review['version'] ) ) );
+		$this->assertSame( 'woocommerce_accommodation_stay_conflict', $apply->execute( $input + array( 'version' => $review['version'] ) )->get_error_code() );
 		$this->assertSame( 1, (int) wc_get_product( $product->get_id() )->get_min_duration( 'edit' ) );
 		$this->assertSame( 'confirmed', ( new WC_Booking( $booking->get_id() ) )->get_status() );
 		$this->assertSame( array( $resource ), array_map( 'intval', wc_get_product( $product->get_id() )->get_resource_ids() ) );
 	}
 
-	/** Another request's saved edits survive the apply. A changed minimum or rate, or a maximum below the new minimum, is a conflict. */
-	public function test_minimum_stay_concurrent_write() {
+	/**
+	 * Meta keys another request writes, and whether the apply must be refused.
+	 *
+	 * @return array<string,array{0:string,1:bool}>
+	 */
+	public function concurrent_writes() {
+		return array(
+			'max date' => array( '_wc_booking_max_date', false ),
+			'rate'     => array( '_wc_booking_block_cost', true ),
+			'minimum'  => array( '_wc_booking_min_duration', true ),
+			'maximum'  => array( '_wc_booking_max_duration', true ),
+		);
+	}
+
+	/**
+	 * Another request's saved edits survive the apply. A changed minimum or rate, or a maximum below the new minimum, is a conflict.
+	 *
+	 * @dataProvider concurrent_writes
+	 * @param string $key      Meta key the other request writes.
+	 * @param bool   $conflict Whether the apply is refused.
+	 */
+	public function test_minimum_stay_concurrent_write( $key, $conflict ) {
 		global $wpdb;
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'shop_manager' ) ) );
-		$apply = wp_get_ability( 'woocommerce-accommodation-bookings/apply-minimum-stay' );
-		foreach ( array( '_wc_booking_max_date', '_wc_booking_block_cost', '_wc_booking_min_duration', '_wc_booking_max_duration' ) as $key ) {
-			$id     = accommodation_test_room()->get_id();
-			$input  = array(
-				'product_id' => $id,
-				'min_nights' => 3,
-				'arrival'    => gmdate( 'Y-m-d', strtotime( '+12 days' ) ),
-			);
-			$review = wp_get_ability( 'woocommerce-accommodation-bookings/preview-minimum-stay' )->execute( $input );
-			$this->assertNotWPError( $review );
-			// Write as another request would, leaving this request's meta cache as it was.
-			// phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.SlowDBQuery
-			$wpdb->update(
-				$wpdb->postmeta,
-				array( 'meta_value' => 2 ),
-				array(
-					'post_id'  => $id,
-					'meta_key' => $key,
-				)
-			);
-			// phpcs:enable
-			$conflict = is_wp_error( $apply->execute( $input + array( 'version' => $review['version'] ) ) );
-			clean_post_cache( $id );
-			$this->assertSame( '_wc_booking_max_date' !== $key, $conflict );
-			$this->assertSame( '2', get_post_meta( $id, $key, true ) );
-			$this->assertSame( $conflict ? ( '_wc_booking_min_duration' === $key ? 2 : 1 ) : 3, (int) get_post_meta( $id, '_wc_booking_min_duration', true ) );
-		}
+		$id     = accommodation_test_room()->get_id();
+		$input  = array(
+			'product_id' => $id,
+			'min_nights' => 3,
+			'arrival'    => gmdate( 'Y-m-d', strtotime( '+12 days' ) ),
+		);
+		$review = wp_get_ability( 'woocommerce-accommodation-bookings/preview-minimum-stay' )->execute( $input );
+		$this->assertNotWPError( $review );
+		// Write as another request would, leaving this request's meta cache as it was.
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.SlowDBQuery
+		$wpdb->update(
+			$wpdb->postmeta,
+			array( 'meta_value' => 2 ),
+			array(
+				'post_id'  => $id,
+				'meta_key' => $key,
+			)
+		);
+		// phpcs:enable
+		$result = wp_get_ability( 'woocommerce-accommodation-bookings/apply-minimum-stay' )->execute( $input + array( 'version' => $review['version'] ) );
+		clean_post_cache( $id );
+		$this->assertSame( $conflict ? 'woocommerce_accommodation_stay_conflict' : '', is_wp_error( $result ) ? $result->get_error_code() : '' );
+		$this->assertSame( '2', get_post_meta( $id, $key, true ) );
+		$this->assertSame( $conflict ? ( '_wc_booking_min_duration' === $key ? 2 : 1 ) : 3, (int) get_post_meta( $id, '_wc_booking_min_duration', true ) );
 	}
 }
