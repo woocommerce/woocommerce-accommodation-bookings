@@ -119,7 +119,7 @@ class WC_Accommodation_Bookings_CLI {
 	 * @return Generator<int,array<string,mixed>>
 	 */
 	private static function outcomes( $changes, $ability, $apply ) {
-		$interrupted = 'Review interrupted. Check the saved minimum before retrying.';
+		$incomplete = 'The result is incomplete. Preview again.';
 		foreach ( $changes as $change ) {
 			$row = array( 'product_id' => $change['product_id'] );
 			if ( ! $apply ) {
@@ -128,19 +128,9 @@ class WC_Accommodation_Bookings_CLI {
 			try {
 				$result = $ability->execute( $change );
 				if ( is_wp_error( $result ) ) {
-					// Keep CLI row statuses stable when the ability prefixes its errors.
-					$row['status'] = preg_replace( '/^woocommerce_accommodation_stay_/', 'stay_', (string) $result->get_error_code() );
+					$row['status'] = $result->get_error_code();
 					$row['error']  = $result->get_error_message();
-					if ( 'ability_invalid_permissions' === $row['status'] && ! get_post( $change['product_id'] ) ) {
-						// Capability checks deny a missing post. Report the ID instead.
-						$row['status'] = 'stay_ineligible';
-						$row['error']  = 'Choose an available accommodation product.';
-					} elseif ( $apply && in_array( $row['status'], array( 'ability_callback_exception', 'ability_invalid_output' ), true ) ) {
-						// These can follow a successful save.
-						$row['status'] = 'stay_interrupted';
-						$row['error']  = $interrupted;
-					}
-					if ( ! $apply && 'stay_filtered' === $row['status'] ) {
+					if ( ! $apply && 'woocommerce_accommodation_stay_filtered' === $row['status'] ) {
 						$room = wc_get_product( $change['product_id'] );
 						if ( $room instanceof WC_Product_Accommodation_Booking ) {
 							$row['result'] = array(
@@ -154,16 +144,16 @@ class WC_Accommodation_Bookings_CLI {
 					}
 				} elseif ( ! is_array( $result ) || ( $result['product_id'] ?? null ) !== $change['product_id'] || ( $apply ? ! is_bool( $result['changed'] ?? null ) : ! is_string( $result['version'] ?? null ) ) ) {
 					// A filter can replace the result. Do not report another room's or an incomplete outcome.
-					$row['status'] = $apply ? 'stay_interrupted' : 'ability_invalid_output';
-					$row['error']  = $apply ? $interrupted : 'The preview is incomplete. Preview again.';
+					$row['status'] = 'ability_invalid_output';
+					$row['error']  = $incomplete;
 				} else {
 					$row['status'] = $apply ? ( $result['changed'] ? 'applied' : 'unchanged' ) : 'preview';
 					$row['result'] = $result;
 				}
 			} catch ( Throwable $exception ) {
-				// An extension may throw even after the property was saved.
-				$row['status'] = 'stay_interrupted';
-				$row['error']  = $interrupted;
+				// Ability hooks run outside the callback's exception handling and may throw after a save.
+				$row['status'] = 'ability_callback_exception';
+				$row['error']  = $incomplete;
 			}
 			yield $row;
 		}
