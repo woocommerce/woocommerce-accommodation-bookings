@@ -11,7 +11,7 @@ defined( 'ABSPATH' ) || exit;
  * Read-only accommodation stay quote.
  *
  * @since 1.6.0
- * @version x.x.x
+ * @version 1.6.1
  */
 class WC_Accommodation_Booking_Quote_Ability {
 
