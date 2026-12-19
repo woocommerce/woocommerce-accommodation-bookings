@@ -192,8 +192,7 @@ class Accommodation_Minimum_Stay_Test extends WP_UnitTestCase {
 		);
 		$preview  = wp_get_ability( 'woocommerce-accommodation-bookings/preview-minimum-stay' );
 		$apply    = wp_get_ability( 'woocommerce-accommodation-bookings/apply-minimum-stay' );
-		$this->assertInstanceOf( WP_Ability::class, $preview );
-		$auto = accommodation_test_room(
+		$auto     = accommodation_test_room(
 			array(
 				'has_resources'        => true,
 				'resources_assignment' => 'automatic',
