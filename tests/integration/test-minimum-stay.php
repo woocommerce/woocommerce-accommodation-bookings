@@ -93,7 +93,7 @@ class Accommodation_Minimum_Stay_Test extends WP_UnitTestCase {
 			$this->assertSame( 'product_filter', $review['rules']['check_in_source'] );
 			$this->assertSame( '16:15', $review['rules']['check_in'] );
 			add_filter( 'woocommerce_product_get_min_duration', $minimum );
-			$this->assertWPError( $preview->execute( $input ) );
+			$this->assertSame( 'woocommerce_accommodation_stay_filtered', $preview->execute( $input )->get_error_code() );
 			$this->assertSame( 1, (int) get_post_meta( $product->get_id(), '_wc_booking_min_duration', true ) );
 		} finally {
 			remove_filter( 'woocommerce_product_get_min_duration', $minimum );
