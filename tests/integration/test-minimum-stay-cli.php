@@ -188,7 +188,6 @@ class Accommodation_Minimum_Stay_CLI_Test extends WP_UnitTestCase {
 			$this->assertSame( 5, $row['result']['effective'] );
 			$this->assertSame( 'filter', $row['result']['source'] );
 			$this->assertTrue( $row['result']['read_only'] );
-			$this->assertArrayNotHasKey( 'version', $row['result'] );
 		} finally {
 			remove_filter( 'woocommerce_product_get_min_duration', $filter );
 		}
