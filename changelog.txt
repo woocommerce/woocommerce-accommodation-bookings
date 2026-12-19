@@ -1,5 +1,9 @@
 *** Changelog ***
 
+= 1.6.1 - 2026-12-19 =
+* Tweak - Kept AI ability descriptions, ability errors and REST schema descriptions in English, so they are no longer sent for translation.
+* Tweak - Raised minimum required WooCommerce to 11.3 and declared compatibility with WooCommerce 11.4.
+
 = 1.6.0 - 2026-12-17 =
 * Add - Add an ability to check accommodation readiness and explain why a stay is unavailable.
 * Add - Add a read-only ability to explain nightly rates and resource charges in an accommodation quote.
