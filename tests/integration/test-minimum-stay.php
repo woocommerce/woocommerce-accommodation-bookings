@@ -339,15 +339,19 @@ class Accommodation_Minimum_Stay_Test extends WP_UnitTestCase {
 		$this->assertSame( $scope_changed, $portfolio->execute( array( 'cursor' => $first['next_cursor'] ) + $input )->get_error_code() );
 		$this->assertTrue( $portfolio->execute( array( 'properties' => array( array( 'product_id' => $ids[0] ), array( 'product_id' => $ids[1] ) ) ) + $input )['complete'] );
 
-		// A filtered preview without every sampled stay is unavailable, not unchanged.
-		$partial = static fn( $result, $name ) => 'woocommerce-accommodation-bookings/preview-minimum-stay' === $name && is_array( $result ) ? array( 'stays' => array_slice( $result['stays'], 1 ) ) + $result : $result;
-		add_filter( 'wp_ability_execute_result', $partial, 10, 2 );
-		try {
-			$result = $portfolio->execute( array( 'properties' => array( array( 'product_id' => $ids[3] ) ) ) + $input );
-		} finally {
-			remove_filter( 'wp_ability_execute_result', $partial );
+		// A filtered preview missing a sampled stay, or a stay's quotes, is unavailable, not unchanged.
+		$drop  = static fn( $stays ) => array_slice( $stays, 1 );
+		$blank = static fn( $stays ) => array_map( static fn( $stay ) => array( 'before' => array() ) + $stay, $stays );
+		foreach ( array( $drop, $blank ) as $tamper ) {
+			$partial = static fn( $result, $name ) => 'woocommerce-accommodation-bookings/preview-minimum-stay' === $name && is_array( $result ) ? array( 'stays' => $tamper( $result['stays'] ) ) + $result : $result;
+			add_filter( 'wp_ability_execute_result', $partial, 10, 2 );
+			try {
+				$result = $portfolio->execute( array( 'properties' => array( array( 'product_id' => $ids[3] ) ) ) + $input );
+			} finally {
+				remove_filter( 'wp_ability_execute_result', $partial );
+			}
+			$this->assertSame( array( 'unavailable', 'ability_invalid_output', false ), array( $result['results'][0]['status'], $result['results'][0]['code'] ?? null, $result['complete'] ) );
 		}
-		$this->assertSame( array( 'unavailable', 'ability_invalid_output', false ), array( $result['results'][0]['status'], $result['results'][0]['code'], $result['complete'] ) );
 
 		// Access is checked for each property.
 		$owner = self::factory()->user->create( array( 'role' => 'customer' ) );
