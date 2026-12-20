@@ -325,8 +325,8 @@ class WC_Accommodation_Minimum_Stay {
 			} catch ( Throwable $exception ) {
 				$review = new WP_Error( 'ability_callback_exception', 'The preview did not complete.' );
 			}
-			// A filter can replace the preview. Count it only with every sampled stay, so a partial result cannot read as unchanged.
-			if ( ! is_wp_error( $review ) && ( ! is_array( $review ) || ( $review['product_id'] ?? null ) !== $id || ! is_array( $review['stays'] ?? null ) || array_column( array_filter( $review['stays'], static fn( $stay ) => is_array( $stay ) && $side( $stay['before'] ?? null ) && $side( $stay['after'] ?? null ) ), 'nights' ) !== range( max( 1, $args['min_nights'] - 1 ), $args['min_nights'] + 1 ) ) ) {
+			// A filter can replace the preview. Count it only with both catalog prices and every sampled stay, so a partial result cannot read as unchanged.
+			if ( ! is_wp_error( $review ) && ( ! is_array( $review ) || ( $review['product_id'] ?? null ) !== $id || ! is_array( $review['catalog_price'] ?? null ) || ! is_numeric( $review['catalog_price']['before'] ?? null ) || ! is_numeric( $review['catalog_price']['after'] ?? null ) || ! is_array( $review['stays'] ?? null ) || array_column( array_filter( $review['stays'], static fn( $stay ) => is_array( $stay ) && $side( $stay['before'] ?? null ) && $side( $stay['after'] ?? null ) ), 'nights' ) !== range( max( 1, $args['min_nights'] - 1 ), $args['min_nights'] + 1 ) ) ) {
 				$review = new WP_Error( 'ability_invalid_output', 'The preview result is incomplete.' );
 			}
 			if ( is_wp_error( $review ) ) {
