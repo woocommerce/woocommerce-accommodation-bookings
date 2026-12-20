@@ -246,7 +246,7 @@ class WC_Accommodation_Minimum_Stay {
 		ksort( $scope );
 		_prime_post_caches( array_keys( $rows ), false, false );
 		foreach ( array_keys( $scope ) as $id ) {
-			// Every product save moves the modified time, so an edited property between pages refuses the cursor. Sales and reviews do not.
+			// Every product save moves the modified time, so an edited property between pages refuses the cursor. Sales and bookings do not.
 			$scope[ $id ][] = get_post_status( $id );
 			$scope[ $id ][] = get_post_field( 'post_modified_gmt', $id );
 		}
