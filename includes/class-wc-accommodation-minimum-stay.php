@@ -114,6 +114,7 @@ class WC_Accommodation_Minimum_Stay {
 	/**
 	 * Register a read-only preview of one minimum across listed properties and arrival dates.
 	 *
+	 * @since x.x.x
 	 * @param array<string,mixed> $fields Input fields of the single-property preview.
 	 * @return void
 	 */
@@ -217,6 +218,7 @@ class WC_Accommodation_Minimum_Stay {
 	/**
 	 * Run the single-property preview for one page of a sorted scope, carrying signed totals between pages.
 	 *
+	 * @since x.x.x
 	 * @param array<string,mixed> $input Properties, arrival range, proposed minimum and optional cursor.
 	 * @return array<string,mixed>|WP_Error
 	 */
@@ -242,6 +244,13 @@ class WC_Accommodation_Minimum_Stay {
 		}
 		ksort( $rows );
 		ksort( $scope );
+		_prime_post_caches( array_keys( $rows ), false, true );
+		foreach ( array_keys( $scope ) as $id ) {
+			// Stay limits and rates are post meta, so an edited property between pages refuses the cursor. Editor locks are not edits.
+			$meta           = array_diff_key( (array) get_post_meta( $id ), array_flip( array( '_edit_lock', '_edit_last' ) ) );
+			$scope[ $id ][] = get_post_status( $id );
+			$scope[ $id ][] = md5( (string) wp_json_encode( $meta ) );
+		}
 		$preview = wp_get_ability( 'woocommerce-accommodation-bookings/preview-minimum-stay' );
 		if ( ! $preview ) {
 			return new WP_Error( 'woocommerce_accommodation_portfolio_unavailable', 'Minimum stay previews are unavailable.', array( 'status' => 503 ) );
@@ -291,6 +300,7 @@ class WC_Accommodation_Minimum_Stay {
 	/**
 	 * Classify one property's stays around each arrival using the single-property preview and its access checks.
 	 *
+	 * @since x.x.x
 	 * @param WP_Ability          $preview Single-property preview.
 	 * @param int                 $id Property ID.
 	 * @param array<string,mixed> $args Preview input without the arrival.

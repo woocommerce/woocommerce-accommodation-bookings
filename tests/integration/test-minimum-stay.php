@@ -229,7 +229,7 @@ class Accommodation_Minimum_Stay_Test extends WP_UnitTestCase {
 		$this->assertSame( array( $resource ), array_map( 'intval', wc_get_product( $product->get_id() )->get_resource_ids() ) );
 	}
 
-	/** Two portfolio pages equal the single previews, refuse another scope or edited totals, and change nothing. */
+	/** Two portfolio pages equal the single previews, refuse another scope, edited totals or an edited property, and change nothing. */
 	public function test_portfolio_preview() {
 		global $wpdb;
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'shop_manager' ) ) );
@@ -328,6 +328,13 @@ class Accommodation_Minimum_Stay_Test extends WP_UnitTestCase {
 			remove_filter( 'woocommerce_bookings_calculated_booking_cost', $cost );
 			remove_filter( 'woocommerce_product_get_min_duration', $minimum );
 		}
+
+		// Saving a counted property between pages changes the scope. A fully previewed scope is complete.
+		$room = wc_get_product( $ids[0] );
+		$room->set_max_duration( 10 );
+		$room->save();
+		$this->assertSame( $scope_changed, $portfolio->execute( array( 'cursor' => $first['next_cursor'] ) + $input )->get_error_code() );
+		$this->assertTrue( $portfolio->execute( array( 'properties' => array( array( 'product_id' => $ids[0] ), array( 'product_id' => $ids[1] ) ) ) + $input )['complete'] );
 
 		// Access is checked for each property.
 		$owner = self::factory()->user->create( array( 'role' => 'customer' ) );
