@@ -13,6 +13,8 @@ defined( 'ABSPATH' ) || exit;
  * @version x.x.x
  */
 class WC_Accommodation_Minimum_Stay {
+	private const PORTFOLIO_PAGE = 5;
+	private const PORTFOLIO_DAYS = 7;
 
 	/**
 	 * Register separate read and write operations.
@@ -48,6 +50,7 @@ class WC_Accommodation_Minimum_Stay {
 			'product_id' => $positive,
 			'rules'      => array( 'type' => 'object' ),
 		);
+		self::register_portfolio( $schema['properties'] );
 		foreach ( array( 'preview', 'apply' ) as $action ) {
 			$apply = 'apply' === $action;
 			if ( $apply ) {
@@ -106,6 +109,253 @@ class WC_Accommodation_Minimum_Stay {
 				)
 			);
 		}
+	}
+
+	/**
+	 * Register a read-only preview of one minimum across listed properties and arrival dates.
+	 *
+	 * @param array<string,mixed> $fields Input fields of the single-property preview.
+	 * @return void
+	 */
+	private static function register_portfolio( $fields ) {
+		$stays = array(
+			'type'  => 'array',
+			'items' => array( 'type' => 'object' ),
+		);
+		$count = array( 'type' => 'integer' );
+		wp_register_ability(
+			'woocommerce-accommodation-bookings/preview-portfolio-minimum-stay',
+			array(
+				'label'               => __( 'Preview a minimum stay across properties', 'woocommerce-accommodation-bookings' ),
+				'description'         => 'Preview one proposed minimum stay for each listed property and arrival date, five properties per page, without changing anything. Repeat with the same input and next_cursor for the next page. Totals count every page so far; present them as portfolio totals only when complete is true.',
+				'category'            => 'woocommerce',
+				'input_schema'        => array(
+					'type'                 => 'object',
+					'additionalProperties' => false,
+					'required'             => array( 'properties', 'from', 'to', 'min_nights' ),
+					'properties'           => array(
+						'properties' => array(
+							'type'     => 'array',
+							'minItems' => 1,
+							'maxItems' => 100,
+							'items'    => array(
+								'type'                 => 'object',
+								'additionalProperties' => false,
+								'required'             => array( 'product_id' ),
+								'properties'           => array_intersect_key( $fields, array_flip( array( 'product_id', 'resource_id', 'persons' ) ) ),
+							),
+						),
+						'from'       => array( 'description' => 'First arrival date.' ) + $fields['arrival'],
+						'to'         => array( 'description' => 'Last arrival date, at most six days after from.' ) + $fields['arrival'],
+						'min_nights' => $fields['min_nights'],
+						'cursor'     => array(
+							'type'        => 'string',
+							'description' => 'next_cursor from the previous page.',
+						),
+					),
+				),
+				'output_schema'       => array(
+					'type'       => 'object',
+					'properties' => array(
+						'page'        => $count,
+						'pages'       => $count,
+						'properties'  => $count,
+						'results'     => array(
+							'type'  => 'array',
+							'items' => array(
+								'type'       => 'object',
+								'properties' => array(
+									'product_id'    => $count,
+									'status'        => array(
+										'type' => 'string',
+										'enum' => array( 'affected', 'unchanged', 'unavailable' ),
+									),
+									'code'          => array(
+										'type'        => 'string',
+										'description' => 'Why the single-property preview refused this property.',
+									),
+									'lost'          => array( 'description' => 'Stays sellable now that the proposed minimum blocks.' ) + $stays,
+									'gained'        => array( 'description' => 'Stays the saved minimum blocks that become sellable.' ) + $stays,
+									'price_changes' => array( 'description' => 'Stays sellable before and after with a different quote.' ) + $stays,
+									'unexplained'   => array( 'description' => 'Other sellability changes the minimum does not explain.' ) + $stays,
+								),
+							),
+						),
+						'totals'      => array(
+							'type'        => 'object',
+							'description' => 'Property counts from the first page through this one.',
+						),
+						'complete'    => array(
+							'type'        => 'boolean',
+							'description' => 'True on the last page when every property was previewed.',
+						),
+						'next_cursor' => array( 'type' => array( 'string', 'null' ) ),
+					),
+				),
+				'permission_callback' => static function () {
+					return current_user_can( 'edit_products' ); // phpcs:ignore WordPress.WP.Capabilities.Unknown -- WooCommerce product capability.
+				},
+				'execute_callback'    => static function ( $input ) {
+					return self::portfolio( $input );
+				},
+				'meta'                => array(
+					'show_in_rest' => true,
+					'mcp'          => array(
+						'public' => true,
+						'type'   => 'tool',
+					),
+					'annotations'  => array(
+						'readonly'    => true,
+						'destructive' => false,
+						'idempotent'  => true,
+					),
+				),
+			)
+		);
+	}
+
+	/**
+	 * Run the single-property preview for one page of a sorted scope, carrying signed totals between pages.
+	 *
+	 * @param array<string,mixed> $input Properties, arrival range, proposed minimum and optional cursor.
+	 * @return array<string,mixed>|WP_Error
+	 */
+	private static function portfolio( array $input ) {
+		$utc  = new DateTimeZone( 'UTC' );
+		$from = DateTimeImmutable::createFromFormat( '!Y-m-d', $input['from'], $utc );
+		$to   = DateTimeImmutable::createFromFormat( '!Y-m-d', $input['to'], $utc );
+		$days = $from && $to && $from->format( 'Y-m-d' ) === $input['from'] && $to->format( 'Y-m-d' ) === $input['to'] ? (int) $from->diff( $to )->format( '%r%a' ) + 1 : 0;
+		if ( ! $from || $days < 1 || $days > self::PORTFOLIO_DAYS ) {
+			return new WP_Error( 'woocommerce_accommodation_portfolio_invalid', 'Choose valid arrival dates: from on or before to, at most seven dates.', array( 'status' => 400 ) );
+		}
+		$rows  = array();
+		$scope = array();
+		foreach ( $input['properties'] as $row ) {
+			$id = (int) $row['product_id'];
+			if ( isset( $rows[ $id ] ) ) {
+				return new WP_Error( 'woocommerce_accommodation_portfolio_invalid', 'List each property once.', array( 'status' => 400 ) );
+			}
+			$persons = array_map( 'intval', $row['persons'] ?? array() );
+			ksort( $persons );
+			$rows[ $id ]  = $row + array( 'min_nights' => (int) $input['min_nights'] );
+			$scope[ $id ] = array( $id, (int) ( $row['resource_id'] ?? 0 ), $persons );
+		}
+		ksort( $rows );
+		ksort( $scope );
+		$preview = wp_get_ability( 'woocommerce-accommodation-bookings/preview-minimum-stay' );
+		if ( ! $preview ) {
+			return new WP_Error( 'woocommerce_accommodation_portfolio_unavailable', 'Minimum stay previews are unavailable.', array( 'status' => 503 ) );
+		}
+		// Bind cursors to this site, user and scope so a changed scope or edited totals is refused.
+		$scope  = (string) wp_json_encode( array( get_current_blog_id(), get_current_user_id(), array_values( $scope ), $input['from'], $input['to'], (int) $input['min_nights'] ) );
+		$totals = array(
+			'affected'    => 0,
+			'unchanged'   => 0,
+			'unavailable' => 0,
+			'unexplained' => 0,
+		);
+		$page   = 1;
+		$pages  = (int) ceil( count( $rows ) / self::PORTFOLIO_PAGE );
+		if ( isset( $input['cursor'] ) ) {
+			$state = explode( '.', $input['cursor'] );
+			$hash  = (string) array_pop( $state );
+			if ( 5 !== count( $state ) || ! hash_equals( wp_hash( $scope . '|' . implode( '.', $state ) ), $hash ) ) {
+				return new WP_Error( 'woocommerce_accommodation_portfolio_scope_changed', 'The cursor is for another scope. Start again without a cursor.', array( 'status' => 409 ) );
+			}
+			$page   = (int) array_shift( $state );
+			$totals = array_combine( array_keys( $totals ), array_map( 'intval', $state ) );
+		}
+		$results = array();
+		foreach ( array_slice( $rows, ( $page - 1 ) * self::PORTFOLIO_PAGE, self::PORTFOLIO_PAGE, true ) as $id => $row ) {
+			$result = self::portfolio_row( $preview, $id, $row, $from, $days );
+			++$totals[ $result['status'] ];
+			$totals['unexplained'] += empty( $result['unexplained'] ) ? 0 : 1;
+			$results[]              = $result;
+		}
+		$next = null;
+		if ( $page < $pages ) {
+			$state = implode( '.', array_merge( array( $page + 1 ), array_values( $totals ) ) );
+			$next  = $state . '.' . wp_hash( $scope . '|' . $state );
+		}
+		return array(
+			'page'        => $page,
+			'pages'       => $pages,
+			'properties'  => count( $rows ),
+			'results'     => $results,
+			'totals'      => $totals,
+			'complete'    => null === $next && 0 === $totals['unavailable'],
+			'next_cursor' => $next,
+		);
+	}
+
+	/**
+	 * Classify one property's stays around each arrival using the single-property preview and its access checks.
+	 *
+	 * @param WP_Ability          $preview Single-property preview.
+	 * @param int                 $id Property ID.
+	 * @param array<string,mixed> $args Preview input without the arrival.
+	 * @param DateTimeImmutable   $from First arrival.
+	 * @param int                 $days Number of arrivals.
+	 * @return array<string,mixed>
+	 */
+	private static function portfolio_row( $preview, $id, $args, $from, $days ) {
+		$row = array(
+			'product_id'    => $id,
+			'status'        => 'unchanged',
+			'lost'          => array(),
+			'gained'        => array(),
+			'price_changes' => array(),
+			'unexplained'   => array(),
+		);
+		for ( $day = 0; $day < $days; ++$day ) {
+			$args['arrival'] = $from->modify( '+' . $day . ' days' )->format( 'Y-m-d' );
+			try {
+				$review = $preview->execute( $args );
+			} catch ( Throwable $exception ) {
+				$review = new WP_Error( 'ability_callback_exception', 'The preview did not complete.' );
+			}
+			if ( ! is_wp_error( $review ) && ( ! is_array( $review ) || ( $review['product_id'] ?? null ) !== $id || ! is_array( $review['stays'] ?? null ) ) ) {
+				$review = new WP_Error( 'ability_invalid_output', 'The preview result is incomplete.' );
+			}
+			if ( is_wp_error( $review ) ) {
+				return array(
+					'product_id' => $id,
+					'status'     => 'unavailable',
+					'code'       => $review->get_error_code(),
+					'message'    => $review->get_error_message(),
+				);
+			}
+			$row['saved']         = $review['saved'];
+			$row['source']        = $review['source'];
+			$row['catalog_price'] = $review['catalog_price'];
+			if ( $review['catalog_price']['before'] !== $review['catalog_price']['after'] ) {
+				$row['status'] = 'affected';
+			}
+			foreach ( $review['stays'] as $stay ) {
+				$before = $stay['before'];
+				$after  = $stay['after'];
+				if ( $before['sellable'] === $after['sellable'] && $before['quote'] === $after['quote'] ) {
+					continue;
+				}
+				$entry = array_intersect_key( $stay, array_flip( array( 'arrival', 'departure', 'nights' ) ) );
+				if ( $before['sellable'] && ! $after['sellable'] && $stay['nights'] < $args['min_nights'] ) {
+					$row['lost'][] = $entry;
+				} elseif ( ! $before['sellable'] && $after['sellable'] && $stay['nights'] >= $args['min_nights'] && $stay['nights'] < $review['saved'] ) {
+					$row['gained'][] = $entry;
+				} elseif ( $before['sellable'] && $after['sellable'] ) {
+					$row['price_changes'][] = $entry + array(
+						'before' => $before['quote'],
+						'after'  => $after['quote'],
+					);
+				} else {
+					$row['unexplained'][] = $entry + compact( 'before', 'after' );
+				}
+			}
+		}
+		if ( $row['lost'] || $row['gained'] || $row['price_changes'] || $row['unexplained'] ) {
+			$row['status'] = 'affected';
+		}
+		return $row;
 	}
 
 	/**
