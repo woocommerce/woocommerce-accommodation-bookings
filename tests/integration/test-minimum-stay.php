@@ -229,6 +229,144 @@ class Accommodation_Minimum_Stay_Test extends WP_UnitTestCase {
 		$this->assertSame( array( $resource ), array_map( 'intval', wc_get_product( $product->get_id() )->get_resource_ids() ) );
 	}
 
+	/** Two portfolio pages equal the single previews, refuse another scope, edited totals or an edited property, and change nothing. */
+	public function test_portfolio_preview() {
+		global $wpdb;
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'shop_manager' ) ) );
+		$ids      = array();
+		$settings = array( array(), array( 'min_duration' => 3 ), array( 'status' => 'draft' ), array(), array(), array( 'block_cost' => 150 ) );
+		foreach ( $settings as $props ) {
+			$ids[] = accommodation_test_room( $props )->get_id();
+		}
+		// Date the first room's last save in the past, so a save between pages changes it within the same second.
+		$wpdb->update( $wpdb->posts, array( 'post_modified_gmt' => '2020-01-01 00:00:00' ), array( 'ID' => $ids[0] ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		clean_post_cache( $ids[0] );
+		$input     = array(
+			'properties' => array_map( static fn( $id ) => array( 'product_id' => $id ), array_reverse( $ids ) ),
+			'from'       => gmdate( 'Y-m-d', strtotime( '+12 days' ) ),
+			'to'         => gmdate( 'Y-m-d', strtotime( '+13 days' ) ),
+			'min_nights' => 3,
+		);
+		$portfolio = wp_get_ability( 'woocommerce-accommodation-bookings/preview-portfolio-minimum-stay' );
+		$preview   = wp_get_ability( 'woocommerce-accommodation-bookings/preview-minimum-stay' );
+		// A merchant override on one room, and a rate that depends on the room's minimum on another.
+		$minimum = static fn( $value, $product ) => $ids[4] === $product->get_id() ? 2 : $value;
+		$cost    = static function ( $value, $product, $data ) use ( $ids ) {
+			if ( $ids[5] !== $product->get_id() || $product->get_min_duration() < 3 ) {
+				return $value;
+			}
+			return 4 === (int) $data['_duration'] ? 'closed' : $value + 10;
+		};
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Compare every stored row, uncached.
+		$state = static fn() => array( $wpdb->get_results( "SELECT * FROM {$wpdb->posts} ORDER BY ID" ), $wpdb->get_results( "SELECT * FROM {$wpdb->postmeta} ORDER BY meta_id" ), get_option( 'woocommerce_accommodation_bookings_times_settings' ) );
+		add_filter( 'woocommerce_product_get_min_duration', $minimum, 10, 2 );
+		add_filter( 'woocommerce_bookings_calculated_booking_cost', $cost, 10, 3 );
+		try {
+			$saved  = $state();
+			$first  = $portfolio->execute( $input );
+			$second = $portfolio->execute( array( 'cursor' => $first['next_cursor'] ) + $input );
+			$this->assertSame( $second, $portfolio->execute( array( 'cursor' => $first['next_cursor'] ) + $input ) );
+			$this->assertSame( $first, $portfolio->execute( $input ) );
+			$this->assertEquals( $saved, $state() );
+			$this->assertSame( array( 1, 2, false, 2, 2, false ), array( $first['page'], $first['pages'], $first['complete'], $second['page'], $second['pages'], $second['complete'] ) );
+			$this->assertNull( $second['next_cursor'] );
+			$this->assertSame(
+				array(
+					'affected'    => 3,
+					'unchanged'   => 1,
+					'unavailable' => 2,
+					'unexplained' => 1,
+				),
+				$second['totals']
+			);
+			$results = array_merge( $first['results'], $second['results'] );
+			$this->assertSame( $ids, array_column( $results, 'product_id' ) );
+			$this->assertSame( array( 'affected', 'unchanged', 'unavailable', 'affected', 'unavailable', 'affected' ), array_column( $results, 'status' ) );
+			$this->assertSame( array( 'woocommerce_accommodation_stay_ineligible', 'woocommerce_accommodation_stay_filtered' ), array( $results[2]['code'], $results[4]['code'] ) );
+			$this->assertSame( array( 450.0, 460.0 ), array( $results[5]['price_changes'][0]['before'], $results[5]['price_changes'][0]['after'] ) );
+			$this->assertSame( array( 4, false ), array( $results[5]['unexplained'][0]['nights'], $results[5]['unexplained'][0]['after']['sellable'] ) );
+			foreach ( $results as $row ) {
+				$changed = array();
+				foreach ( array( $input['from'], $input['to'] ) as $arrival ) {
+					$single = $preview->execute(
+						array(
+							'product_id' => $row['product_id'],
+							'min_nights' => 3,
+						) + compact( 'arrival' )
+					);
+					if ( is_wp_error( $single ) ) {
+						$this->assertSame( $single->get_error_code(), $row['code'] );
+						continue;
+					}
+					$this->assertSame( $single['catalog_price'], $row['catalog_price'] );
+					foreach ( $single['stays'] as $stay ) {
+						if ( $stay['before'] !== $stay['after'] ) {
+							$changed[] = array_intersect_key( $stay, array_flip( array( 'arrival', 'departure', 'nights' ) ) );
+						}
+					}
+				}
+				$listed = array();
+				foreach ( array( 'lost', 'gained', 'price_changes', 'unexplained' ) as $list ) {
+					foreach ( $row[ $list ] ?? array() as $entry ) {
+						$listed[] = array_intersect_key( $entry, array_flip( array( 'arrival', 'departure', 'nights' ) ) );
+					}
+				}
+				sort( $changed );
+				sort( $listed );
+				$this->assertSame( $changed, $listed );
+			}
+			$this->assertSame( array( 2, 2 ), array_column( $results[0]['lost'], 'nights' ) );
+			$scope_changed = 'woocommerce_accommodation_portfolio_scope_changed';
+			$this->assertSame(
+				$scope_changed,
+				$portfolio->execute(
+					array(
+						'properties' => array_slice( $input['properties'], 1 ),
+						'cursor'     => $first['next_cursor'],
+					) + $input
+				)->get_error_code()
+			);
+			$this->assertSame( $scope_changed, $portfolio->execute( array( 'cursor' => preg_replace( '/^2\.\d+/', '2.0', $first['next_cursor'] ) ) + $input )->get_error_code() );
+		} finally {
+			remove_filter( 'woocommerce_bookings_calculated_booking_cost', $cost );
+			remove_filter( 'woocommerce_product_get_min_duration', $minimum );
+		}
+
+		// Saving a counted property between pages changes the scope. A fully previewed scope is complete.
+		$room = wc_get_product( $ids[0] );
+		$room->set_max_duration( 10 );
+		$room->save();
+		$this->assertSame( $scope_changed, $portfolio->execute( array( 'cursor' => $first['next_cursor'] ) + $input )->get_error_code() );
+		$this->assertTrue( $portfolio->execute( array( 'properties' => array( array( 'product_id' => $ids[0] ), array( 'product_id' => $ids[1] ) ) ) + $input )['complete'] );
+
+		// A filtered preview missing a sampled stay, a stay's quotes or the catalog prices is unavailable, not unchanged.
+		$drop    = static fn( $result ) => array( 'stays' => array_slice( $result['stays'], 1 ) ) + $result;
+		$blank   = static fn( $result ) => array( 'stays' => array_map( static fn( $stay ) => array( 'before' => array() ) + $stay, $result['stays'] ) ) + $result;
+		$catalog = static fn( $result ) => array( 'catalog_price' => array() ) + $result;
+		foreach ( array( $drop, $blank, $catalog ) as $tamper ) {
+			$partial = static fn( $result, $name ) => 'woocommerce-accommodation-bookings/preview-minimum-stay' === $name && is_array( $result ) ? $tamper( $result ) : $result;
+			add_filter( 'wp_ability_execute_result', $partial, 10, 2 );
+			try {
+				$result = $portfolio->execute( array( 'properties' => array( array( 'product_id' => $ids[3] ) ) ) + $input );
+			} finally {
+				remove_filter( 'wp_ability_execute_result', $partial );
+			}
+			$this->assertSame( array( 'unavailable', 'ability_invalid_output', false ), array( $result['results'][0]['status'], $result['results'][0]['code'] ?? null, $result['complete'] ) );
+		}
+
+		// Access is checked for each property.
+		$owner = self::factory()->user->create( array( 'role' => 'customer' ) );
+		wp_set_current_user( $owner );
+		$this->assertWPError( $portfolio->execute( $input ) );
+		$user = wp_get_current_user();
+		$user->add_cap( 'edit_products' );
+		$user->add_cap( 'edit_published_products' );
+		$own    = accommodation_test_room()->get_id();
+		$result = $portfolio->execute( array( 'properties' => array( array( 'product_id' => $own ), array( 'product_id' => $ids[0] ) ) ) + $input );
+		$this->assertSame( array( 'unavailable', 'affected' ), array_column( $result['results'], 'status' ) );
+		$this->assertSame( 'ability_invalid_permissions', $result['results'][0]['code'] );
+	}
+
 	/**
 	 * Meta keys another request writes, and whether the apply must be refused.
 	 *
