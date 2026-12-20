@@ -1,0 +1,4 @@
+Significance: minor
+Type: add
+
+Preview which properties would lose sellable dates or change price under a proposed minimum stay, across many properties at once, with the WordPress Abilities API.
