@@ -238,6 +238,9 @@ class Accommodation_Minimum_Stay_Test extends WP_UnitTestCase {
 		foreach ( $settings as $props ) {
 			$ids[] = accommodation_test_room( $props )->get_id();
 		}
+		// Date the first room's last save in the past, so a save between pages changes it within the same second.
+		$wpdb->update( $wpdb->posts, array( 'post_modified_gmt' => '2020-01-01 00:00:00' ), array( 'ID' => $ids[0] ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		clean_post_cache( $ids[0] );
 		$input     = array(
 			'properties' => array_map( static fn( $id ) => array( 'product_id' => $id ), array_reverse( $ids ) ),
 			'from'       => gmdate( 'Y-m-d', strtotime( '+12 days' ) ),

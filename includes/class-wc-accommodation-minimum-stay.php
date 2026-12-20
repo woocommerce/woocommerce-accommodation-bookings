@@ -244,12 +244,11 @@ class WC_Accommodation_Minimum_Stay {
 		}
 		ksort( $rows );
 		ksort( $scope );
-		_prime_post_caches( array_keys( $rows ), false, true );
+		_prime_post_caches( array_keys( $rows ), false, false );
 		foreach ( array_keys( $scope ) as $id ) {
-			// Stay limits and rates are post meta, so an edited property between pages refuses the cursor. Editor locks are not edits.
-			$meta           = array_diff_key( (array) get_post_meta( $id ), array_flip( array( '_edit_lock', '_edit_last' ) ) );
+			// Every product save moves the modified time, so an edited property between pages refuses the cursor. Sales and reviews do not.
 			$scope[ $id ][] = get_post_status( $id );
-			$scope[ $id ][] = md5( (string) wp_json_encode( $meta ) );
+			$scope[ $id ][] = get_post_field( 'post_modified_gmt', $id );
 		}
 		$preview = wp_get_ability( 'woocommerce-accommodation-bookings/preview-minimum-stay' );
 		if ( ! $preview ) {
