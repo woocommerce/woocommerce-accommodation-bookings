@@ -11,7 +11,7 @@ defined( 'ABSPATH' ) || exit;
  * Explain whether a room can be sold and why a requested stay is unavailable.
  *
  * @since 1.6.0
- * @version x.x.x
+ * @version 1.6.1
  */
 class WC_Accommodation_Booking_Readiness_Ability {
 	/**
