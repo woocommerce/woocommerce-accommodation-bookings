@@ -33,7 +33,7 @@ nodeTest(
 );
 
 nodeTest(
-	'the PHP-only launcher skips disabled installs and rejects mismatched pins and archives',
+	'the launcher checks pins, skips disabled installs and forwards local CI arguments',
 	( t ) => {
 		const fixture = fs.mkdtempSync(
 			path.join( os.tmpdir(), 'woo-extension-tooling-' )
@@ -85,5 +85,27 @@ nodeTest(
 			/Extension tooling archive checksum does not match/
 		);
 		assert.equal( wrongArchive.stdout, '' );
+
+		// Local CI needs the CLI and its dependencies before pnpm install.
+		fs.writeFileSync(
+			path.join( bin, 'pnpm' ),
+			'#!/bin/sh\nprintf "%s\\n" "$@"\n',
+			{ mode: 0o755 }
+		);
+		const command = JSON.stringify( { type: 'js', docs: true } );
+		const local = spawnSync( 'bash', [ script, 'local-ci-run', command ], {
+			cwd: fixture,
+			env,
+			encoding: 'utf8',
+		} );
+		assert.equal( local.status, 0, local.stderr );
+		assert.deepEqual( local.stdout.trim().split( '\n' ), [
+			'--silent',
+			'dlx',
+			`--package=${ packageName }@${ manifest.devDependencies[ packageName ] }`,
+			'woo-extension-tooling',
+			'local-ci-run',
+			command,
+		] );
 	}
 );

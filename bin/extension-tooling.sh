@@ -15,6 +15,12 @@ if [[ $(jq -r '.devDependencies["@woocommerce/extension-tooling"]' "$root/packag
 	echo 'Update the extension tooling version and archive checksum together.' >&2
 	exit 1
 fi
+
+# Local CI starts in a clean worktree and needs the CLI's Node dependencies.
+if [[ "$script" == local-ci-* ]]; then
+	exec pnpm --silent dlx --package="@woocommerce/extension-tooling@$version" woo-extension-tooling "$script" "$@"
+fi
+
 tooling="$root/node_modules/@woocommerce/extension-tooling"
 
 if [[ ! -f "$tooling/package.json" ]] || [[ $(jq -r .version "$tooling/package.json") != "$version" ]]; then
