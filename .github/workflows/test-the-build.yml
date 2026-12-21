@@ -50,12 +50,14 @@ jobs:
     needs: package
     if: ${{ !cancelled() }}
     permissions:
+      checks: read
       contents: read
       actions: write
       id-token: write
       pull-requests: read
     uses: woocommerce/.github/.github/workflows/plugin-pr-ci-private-deps.yml@1535e14bc4c08280297770f428672f935eea68ca # shared @ 2026-12-16
     with:
+      local-ci-receipts: true
       pr-candidate: ${{ needs.package.result == 'success' && toJSON(needs.package.outputs) || '' }}
       slack-channel: '#team-somewherewarm-ci'
     secrets:

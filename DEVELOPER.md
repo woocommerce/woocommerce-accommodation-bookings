@@ -43,3 +43,11 @@ Run `pnpm run phpcompat /absolute/path/production.zip` to check an existing rele
 ## Dependency advisories
 
 Run `pnpm run audit:npm` and `pnpm run audit:composer` to check locked dependencies, including development ones, for high or critical advisories. CI does not run them. Instead, a scheduled run every Monday fails when the repository has open high or critical Dependabot alerts.
+
+## Local CI (optional)
+
+With a full checkout, use the Node.js version in `.nvmrc`, pnpm from `package.json`, PHP 8.4, Composer, `jq` and typos 1.51.1. Install [gh-local-ci](https://github.com/woocommerce/gh-local-ci) with `gh extension install woocommerce/gh-local-ci` or update it with `gh extension upgrade local-ci` (v0.5.3 or later).
+
+Run `gh local-ci plan` to preview checks for committed changes against `trunk`. Authorized contributors can run `gh local-ci setup` to sign in and install the pre-push hook. Use `LOCAL_CI=0 git push` to skip it once.
+
+GitHub Actions runs checks without a matching receipt and repeats 10% of eligible passing jobs to compare results. Workflow changes run entirely in Actions.

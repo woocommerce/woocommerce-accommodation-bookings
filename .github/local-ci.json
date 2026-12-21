@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "host": "github.com",
+  "repository": "woocommerce/woocommerce-accommodation-bookings",
+  "app": { "clientId": "Iv23lix7ORqAqQLsB13K", "appId": 4830646 },
+  "baseBranch": "trunk",
+  "receiptPrefix": "local-ci/v1: ",
+  "enabled": true,
+  "plan": {
+    "command": ["bash", "bin/extension-tooling.sh", "local-ci-plan", "--base-ref", "{mergeBase}", "--base-sha", "{baseSha}"],
+    "all": { "command": ["bash", "bin/extension-tooling.sh", "local-ci-plan"] },
+    "output": "json",
+    "fields": {
+      "name": "name",
+      "project": "project",
+      "command": "command",
+      "type": "type",
+      "path": "path",
+      "attributes": { "phpVersion": "/phpVersion" }
+    }
+  },
+  "eligible": [
+    {
+      "type": "spelling",
+      "sampleRate": 10,
+      "prepare": {"steps": [["bash", "bin/extension-tooling.sh", "local-ci-prepare", "spelling"]]},
+      "run": ["bash", "bin/extension-tooling.sh", "local-ci-run", "{command}"]
+    },
+    {
+      "type": "php-lint",
+      "match": {"phpVersion": "8.4"},
+      "sampleRate": 10,
+      "prepare": {"steps": [["bash", "bin/extension-tooling.sh", "local-ci-prepare", "php-lint", "8.4"]]},
+      "run": ["bash", "bin/extension-tooling.sh", "local-ci-run", "{command}"]
+    },
+    {
+      "type": "php-isolated",
+      "match": {"phpVersion": "8.4"},
+      "sampleRate": 10,
+      "prepare": {"steps": [["bash", "bin/extension-tooling.sh", "local-ci-prepare", "php-isolated", "8.4"]]},
+      "run": ["bash", "bin/extension-tooling.sh", "local-ci-run", "{command}"]
+    },
+    {
+      "type": "js",
+      "sampleRate": 10,
+      "prepare": {"steps": [["bash", "bin/extension-tooling.sh", "local-ci-prepare", "js"]]},
+      "run": ["bash", "bin/extension-tooling.sh", "local-ci-run", "{command}"]
+    }
+  ]
+}
