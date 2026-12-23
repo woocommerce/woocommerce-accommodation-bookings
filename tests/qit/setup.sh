@@ -6,6 +6,7 @@ source ./provision.sh
 if ! wp plugin is-active woocommerce-gateway-dummy; then
     wp plugin install "$package_dir/downloads/woocommerce-gateway-dummy.zip" --activate
 fi
+wp plugin install "$package_dir/downloads/email-log.zip" --activate
 
 mkdir -p wp-content/e2e-fixtures/e2e wp-content/e2e-fixtures/integration
 cp -R "$package_dir/tests/e2e/fixtures" wp-content/e2e-fixtures/e2e/

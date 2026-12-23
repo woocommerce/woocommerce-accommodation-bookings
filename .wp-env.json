@@ -3,7 +3,7 @@
 	"plugins": [
 		"https://downloads.wordpress.org/plugin/woocommerce.latest-stable.zip",
 		"https://github.com/woocommerce/woocommerce-gateway-dummy/releases/latest/download/woocommerce-gateway-dummy.zip",
-		"https://downloads.wordpress.org/plugin/email-log.zip",
+		"https://downloads.wordpress.org/plugin/email-log.2.64.zip",
 		"."
 	],
 	"themes": [ "https://downloads.wordpress.org/theme/storefront.zip" ],

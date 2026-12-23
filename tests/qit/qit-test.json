@@ -4,7 +4,6 @@
 	"test_type": "e2e",
 	"requires": {
 		"plugins": [
-			"email-log",
 			"woocommerce-bookings",
 			"woocommerce-bookings-availability"
 		]
