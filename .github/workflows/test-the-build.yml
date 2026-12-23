@@ -59,9 +59,6 @@ jobs:
     with:
       local-ci-receipts: true
       pr-candidate: ${{ needs.package.result == 'success' && toJSON(needs.package.outputs) || '' }}
-      slack-channel: '#team-somewherewarm-ci'
-    secrets:
-      SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
 
   # Base-branch edits start a fresh run, so a non-trunk result cannot satisfy
   # the trunk checks after a pull request is retargeted.
@@ -91,3 +88,15 @@ jobs:
         with:
           ci-result: ${{ needs.ci.result }}
           version-result: ${{ needs.version-check.result }}
+
+  notify:
+    name: Report PR checks
+    needs: required
+    if: ${{ !cancelled() }}
+    permissions: {}
+    uses: woocommerce/.github/.github/workflows/plugin-pr-notify.yml@e8b1601971842b9e2a82cf1c694827850b3f139c
+    with:
+      result: ${{ needs.required.result }}
+      slack-channel: '#team-somewherewarm-ci'
+    secrets:
+      SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
