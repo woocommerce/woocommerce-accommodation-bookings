@@ -14,11 +14,11 @@ qit run:e2e woocommerce-accommodation-bookings \
     --test-package="$package" --php=8.4
 ```
 
-QIT installs Bookings and Bookings Availability from Woo Marketplace and Email Log from WordPress.org. To use release ZIPs from a local machine, add `--plugin="woocommerce-bookings@/absolute/path/to/woocommerce-bookings.zip"` and `--plugin="woocommerce-bookings-availability@/absolute/path/to/woocommerce-bookings-availability.zip"`.
+QIT installs Bookings and Bookings Availability from Woo Marketplace. To use release ZIPs from a local machine, add `--plugin="woocommerce-bookings@/absolute/path/to/woocommerce-bookings.zip"` and `--plugin="woocommerce-bookings-availability@/absolute/path/to/woocommerce-bookings-availability.zip"`.
 
 Add `--woo=nightly` to test a WooCommerce prerelease, or `--plugin="other-plugin@/absolute/path/to/other-plugin.zip"` to run alongside another extension.
 
-Setup fetches a pinned public Dummy Gateway release. The package downloads Chromium and writes its CTRF report to `results/ctrf.json` inside the package directory.
+Setup fetches a pinned public Dummy Gateway release and Email Log 2.64 from WordPress.org, because Email Log 2.65 shows a blank email body. The package downloads Chromium and writes its CTRF report to `results/ctrf.json` inside the package directory.
 
 The [Publish release workflow](../../.github/workflows/ci-release.yml) tests the package against the release ZIP, publishes it under the plugin version after deployment to WordPress.org, and updates `:latest` while that version is live.
 
