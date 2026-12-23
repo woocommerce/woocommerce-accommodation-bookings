@@ -94,7 +94,7 @@ jobs:
     needs: required
     if: ${{ !cancelled() }}
     permissions: {}
-    uses: woocommerce/.github/.github/workflows/plugin-pr-notify.yml@bb8875ccf0db2831b73aa250da8328a92e0725ce
+    uses: woocommerce/.github/.github/workflows/plugin-pr-notify.yml@e8b1601971842b9e2a82cf1c694827850b3f139c
     with:
       result: ${{ needs.required.result }}
       slack-channel: '#team-somewherewarm-ci'
