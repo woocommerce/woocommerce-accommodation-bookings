@@ -24,7 +24,7 @@ credential in a Blueprint.
 
 ## Run a preview locally, with WooCommerce Bookings installed
 
-Use the Node.js version in `.nvmrc` and build the checkout with `pnpm run build`. You also need a copy of `woocommerce-bookings.zip`. Download it with GitHub CLI if you have access to the repository.
+Build the checkout with `pnpm run build`. You also need a copy of `woocommerce-bookings.zip`. Download it with GitHub CLI if you have access to the repository.
 
 ```bash
 gh release download --repo woocommerce/woocommerce-bookings --pattern woocommerce-bookings.zip --dir "$HOME/Downloads"
