@@ -43,7 +43,7 @@ What the scripts don't tell you:
 - `pnpm run phpcompat` checks the PHP of the built ZIP, as CI does. Pass a ZIP path to check an existing one.
 - Plugin Check runs in CI with `strict: true`: any error or warning fails. `config.woo.pluginCheck.ignoreCodes` in `package.json` lists the ignored codes, which hide new findings too.
 - Pull request CI is `.github/workflows/test-the-build.yml`, which holds the `Validate @version Tag` and `Required checks` jobs, plus `check-changelog.yml`. Nothing runs on push to `trunk`.
-- On a draft, PHPUnit, the integration suite, the ZIP, Plugin Check and E2E are skipped and `Required checks` fails on purpose. Pull requests from forks skip the integration suite and E2E, which need private plugins.
+- On a draft, PHPUnit (except the isolated suite), the integration suite, the ZIP, Plugin Check and E2E are skipped and `Required checks` fails on purpose. Pull requests from forks skip the integration suite and E2E, which need private plugins.
 - Cron CI (Mondays) repeats the checks, runs QIT on the stable versions and fails on open high or critical Dependabot alerts. Cron QIT (Wednesdays) runs QIT and the `tests/qit` package on pre-release versions.
 
 ## Contracts specific to WooCommerce Accommodation Bookings
