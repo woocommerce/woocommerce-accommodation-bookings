@@ -6,7 +6,6 @@
 bin export-ignore
 tests export-ignore
 README.md export-ignore
-DEVELOPER.md export-ignore
 package.json export-ignore
 phpunit.xml.dist export-ignore
 .eslintrc export-ignore

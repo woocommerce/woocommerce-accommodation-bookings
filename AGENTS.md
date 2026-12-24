@@ -38,9 +38,9 @@ What the scripts don't tell you:
 - In a git worktree, export other ports in every shell before any `env:*` or `test:e2e:*` command: `export WP_ENV_PORT=8890 WP_ENV_TESTS_PORT=8891`. Destroy the three sites before you remove the worktree; the [E2E guide](tests/e2e/README.md) has the command.
 - `test:e2e:setup` downloads the latest `woocommerce-bookings.zip` and `woocommerce-bookings-availability.zip` into `deploy/e2e-dependencies/` with your `gh` login (`bin/hooks/e2e-prepare.sh`). CI takes them from the private dependencies broker. The E2E seed fails without them.
 - The development seed runs once. It adds Bookings and the "Sea View Room" product only when `woocommerce-bookings.zip` is in `deploy/e2e-dependencies/` or the checkout root. Logins: `admin` / `password`, `customer` / `password`.
-- `tools/php-stubs/composer.lock` is not committed, so CI installs the newest PHPStan stubs. `composer update --working-dir=tools/php-stubs` gets them locally.
+- PHPStan runs at level 8, set in the tooling package. `tools/php-stubs/composer.lock` is not committed, so CI installs the newest stubs; `composer update --working-dir=tools/php-stubs` gets them locally.
 - Change `phpcs.baseline` or `phpstan-baseline.neon` only for a reviewed change (`composer lint:phpcs:baseline:update`, `composer lint:phpstan:baseline:update`), never to hide a new finding.
-- `pnpm run phpcompat` checks the PHP of the built ZIP, as CI does.
+- `pnpm run phpcompat` checks the PHP of the built ZIP, as CI does. Pass a ZIP path to check an existing one.
 - Plugin Check runs in CI with `strict: true`: any error or warning fails. `config.woo.pluginCheck.ignoreCodes` in `package.json` lists the ignored codes, which hide new findings too.
 - Pull request CI is `.github/workflows/test-the-build.yml`, which holds the `Validate @version Tag` and `Required checks` jobs, plus `check-changelog.yml`. Nothing runs on push to `trunk`.
 - On a draft, PHPUnit, the integration suite, the ZIP, Plugin Check and E2E are skipped and `Required checks` fails on purpose. Pull requests from forks skip the integration suite and E2E, which need private plugins.
