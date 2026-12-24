@@ -79,8 +79,7 @@
           "phpstan-baseline.neon",
           "phpstan-bootstrap.php",
           "AGENTS.md",
-          "CLAUDE.md",
-          "DEVELOPER.md"
+          "CLAUDE.md"
         ],
         "ignoreWarnings": false,
         "strict": true,

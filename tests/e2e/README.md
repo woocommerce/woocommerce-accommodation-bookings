@@ -1,58 +1,66 @@
-# Browser regressions
+# E2E tests
 
-The existing Playwright runner now also checks saved accommodation data and two
-independent customer sessions. The new journeys use classic and block checkout;
-no customer is given administrator credentials. Their room factory comes from
-`tests/integration/fixtures.php`.
+The Playwright specs in `specs/` run against the browser test site. [AGENTS.md](../../AGENTS.md#commands) describes the three wp-env sites, the ports and where the private Bookings ZIPs come from. [critical-flows.md](critical-flows.md) maps the critical flows to tests.
 
-Install Node 24, locked pnpm/Composer dependencies, Docker and access to the private
-Bookings releases (tested with 3.10.0). Then run, from the checkout root:
+## Run
 
 ```bash
-pnpm run test:e2e:setup        # Once: package the plugin, download the Bookings plugins, start, reset and seed the browser test site
-pnpm run test:e2e:regression:seed
+pnpm run test:e2e:install   # once: the browser
+pnpm run test:e2e:setup     # package the plugin, fetch the Bookings ZIPs, start and seed the site
+pnpm run test:e2e           # the whole suite
+E2E_FILTER=@foundational pnpm run test:e2e
+```
+
+`bash ./bin/e2e.sh help` lists every subcommand and `E2E_*` variable. What it leaves out:
+
+- `test:e2e` finds the port of the running site and sets `WP_BASE_URL` itself.
+- `warnings.spec.js` runs last. It fails when the debug log holds a PHP error, warning, notice or deprecation from this plugin.
+- After a change of the `@woocommerce/extension-tooling` version, run `pnpm run wp-env:e2e stop`, install the dependencies and run `pnpm run test:e2e:setup` again, so the site mounts the new log marker.
+- Say which tests you ran. A `@foundational` or filtered run is not the whole suite.
+
+## Another Bookings version
+
+`test:e2e:setup` always downloads the latest releases. To test another one after a first setup, put its ZIP in `deploy/e2e-dependencies/` yourself, then start and reset the site without `setup`:
+
+```bash
+gh release download <tag> --repo woocommerce/woocommerce-bookings --pattern woocommerce-bookings.zip --dir deploy/e2e-dependencies --clobber
+bash ./bin/e2e.sh start
+pnpm run test:e2e:reset
+```
+
+Say which version you tested.
+
+## Regression journeys
+
+```bash
 pnpm run test:e2e:regression
 pnpm run test:e2e:regression --grep 'independent customers'
 ```
 
-After updating extension tooling, stop the browser test site with `pnpm run wp-env:e2e stop`, install the locked dependencies, and rerun `pnpm run test:e2e:setup` to refresh the marker mount.
+The command runs two specs and skips the suite's global setup, which saves the administrator and customer logins the other specs use.
 
-The wp-env browser site mounts the local fixtures and log marker automatically.
+- `persistence.spec.js`: stays that cross the year end and the Europe/Berlin spring clock change, in classic and block checkout, and two customers in separate sessions who compete for one room. It seeds its fixtures before each test; `pnpm run test:e2e:regression:seed` runs the same seed by hand.
+- `admin-save-preservation.spec.js`: submits the real product form as a shop manager and checks that one invalid person record rejects the whole person batch.
 
-Setup uses the browser test site (`.wp-env.e2e.json`, written by `bin/e2e.sh` from
-`.wp-env.test.json`, port `$WP_ENV_TESTS_PORT`, default 8889). `bin/e2e.sh` finds its port, so
-worktrees on other ports need no `WP_BASE_URL`. `bash ./bin/e2e.sh start` and `pnpm run env:test:e2e:seed`
-bring a stopped site back. With an existing **dedicated test store**, enable
-`ACCOM_E2E` in wp-config, activate WooCommerce/Bookings/Accommodation and Storefront,
-copy `fixtures/local.php` into `wp-content/mu-plugins/accommodation-e2e.php`, and
-run the seed command.
-The `warnings` check, which runs last, also needs `WP_DEBUG` and `WP_DEBUG_LOG` set
-to `true`, `WP_DEBUG_DISPLAY` set to `false`, and
-`node_modules/@woocommerce/extension-tooling/bin/e2e-log-marker.php` copied into that site's
-`wp-content/mu-plugins/`.
-Whenever `fixtures/local.php` changes, copy it into the test store again before running.
-For a native local WordPress server, set
-`ACCOM_E2E_WP_PATH=/absolute/path/to/wordpress` and `WP_BASE_URL` before the seed, and
-run Playwright directly (`ACCOM_E2E_REGRESSION=1 ./node_modules/.bin/playwright test --config tests/e2e/playwright.config.js`),
-since `test:e2e:regression` targets the browser test site.
-This switches only the WP-CLI transport; the browser and plugin paths are the same.
+The fixtures reset only the records they own. They block external HTTP requests and capture email at `pre_wp_mail`, so no live service is used.
 
-Every new test resets records owned by these fixtures: their products, resources,
-bookings, tagged orders and pages. The seeded customer has the customer role.
-Use a separate database and WordPress directory from the PHPUnit suite. No live
-payments, emails, calendars or external HTTP services are used; email bodies are
-captured at WordPress's mail boundary and checked against saved booking dates.
+## A site outside wp-env
 
-The full existing suite is `pnpm run test:e2e`; it also needs its existing email-log
-plugin and admin/customer setup described in `bin/initialize.sh`. The focused
-regression command keeps the same Playwright config but omits that suite's admin
-login/API-key setup. Existing order and confirmation-email journeys remain intact.
+The fixtures stop without the `ACCOM_E2E` constant. Use a dedicated test store with its own database, never one with real data.
 
-Bookings reserves a room when it enters the first customer's cart. The second
-session must see it unavailable and keep an empty cart. After the first customer
-checks out and cancels through My Account, the second session reloads availability
-and completes its own checkout. Assertions check both saved bookings/orders and
-permit only one active booking. Boundary fixtures cross December/January and the
-Europe/Berlin spring clock change, with distinct nightly rates.
+1. In the site's `wp-config.php`, set `ACCOM_E2E` to `true`. For the `warnings` check, also set `WP_DEBUG` and `WP_DEBUG_LOG` to `true` and `WP_DEBUG_DISPLAY` to `false`.
+2. Activate WooCommerce, Bookings, this plugin and Storefront. The plugin must be this checkout, placed or linked in `wp-content/plugins/` under the checkout's folder name: the tests load the fixtures from there.
+3. Copy `fixtures/local.php` to `wp-content/mu-plugins/accommodation-e2e.php`, again whenever it changes, and `node_modules/@woocommerce/extension-tooling/bin/e2e-log-marker.php` to the same folder.
+4. Set `ACCOM_E2E_WP_PATH=/absolute/path/to/wordpress` and `WP_BASE_URL`. The URL must use `localhost` or `127.0.0.1` as its host: `persistence.spec.js` aborts every request to another host. Then run Playwright directly, because `test:e2e:regression` targets the browser test site:
 
-The regression command also runs `admin-save-preservation.spec.js`, which submits the real WordPress product form as a shop manager and checks the person-batch guard: a later foreign person, a non-person record, or a person the manager cannot edit rejects the whole person batch and leaves every person record unchanged, while independently valid product fields still save. Each case owns and cleans its users, products, resources, people and journal.
+```bash
+ACCOM_E2E_REGRESSION=1 ./node_modules/.bin/playwright test --config tests/e2e/playwright.config.js
+```
+
+## Worktrees
+
+Export the ports as [AGENTS.md](../../AGENTS.md#commands) says. Before you remove a worktree, destroy its three sites with the same ports exported. Use semicolons so that each command runs: the last one exits 1 when the browser test site was never set up.
+
+```bash
+pnpm run env:dev:destroy --force; pnpm run env:test:destroy --force; pnpm run wp-env:e2e destroy --force
+```
