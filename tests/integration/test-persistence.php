@@ -1069,6 +1069,67 @@ class Accommodation_Persistence_Test extends WP_UnitTestCase {
 		$this->assertSame( 0, $room->get_time_slots( array( $night => 0 ), 0, $night, strtotime( "$year-01-03" ), true )[ $night ]['available'] );
 	}
 
+	/** Bookings copies the guest types of every booking product, so this plugin must not copy them again. */
+	public function test_duplicated_room_has_each_guest_type_once() {
+		$room = accommodation_test_room(
+			array(
+				'has_persons'      => true,
+				'has_person_types' => true,
+			)
+		);
+		foreach ( array( 'Adult', 'Child' ) as $name ) {
+			$guest_type = new WC_Product_Booking_Person_Type();
+			$guest_type->set_parent_id( $room->get_id() );
+			$guest_type->set_name( $name );
+			$guest_type->save();
+		}
+
+		// Register the hooks that both plugins add on admin requests.
+		set_current_screen( 'edit-product' );
+		( new WC_Bookings_Admin() )->init();
+		$plugin   = new WC_Accommodation_Bookings_Plugin( WC_ACCOMMODATION_BOOKINGS_MAIN_FILE, WC_ACCOMMODATION_BOOKINGS_VERSION );
+		$register = new ReflectionMethod( $plugin, '_register_hooks' );
+		if ( PHP_VERSION_ID < 80100 ) {
+			$register->setAccessible( true );
+		}
+		$register->invoke( $plugin );
+		require_once WC_ABSPATH . 'includes/admin/class-wc-admin-duplicate-product.php';
+
+		$duplicate_id = 0;
+		$remember     = function ( $duplicate ) use ( &$duplicate_id ) {
+			$duplicate_id = $duplicate->get_id();
+		};
+		add_action( 'woocommerce_product_duplicate', $remember, 5 );
+		// The action exits after its redirect.
+		$stop = function () {
+			throw new RuntimeException( 'Redirected to the duplicate.' );
+		};
+		add_filter( 'wp_redirect', $stop );
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Preserve the test process's request data.
+		$previous_request = $_REQUEST;
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$_REQUEST = array(
+			'post'     => (string) $room->get_id(),
+			'_wpnonce' => wp_create_nonce( 'woocommerce-duplicate-product_' . $room->get_id() ),
+		);
+		try {
+			( new WC_Admin_Duplicate_Product() )->duplicate_product_action();
+		} catch ( RuntimeException $redirect ) {
+			$this->assertSame( 'Redirected to the duplicate.', $redirect->getMessage() );
+		} finally {
+			$_REQUEST = $previous_request;
+			set_current_screen( 'front' );
+		}
+
+		$this->assertNotSame( 0, $duplicate_id );
+		$names = array();
+		foreach ( ( new WC_Product_Accommodation_Booking( $duplicate_id ) )->get_person_types() as $guest_type ) {
+			$names[] = $guest_type->get_name();
+		}
+		sort( $names );
+		$this->assertSame( array( 'Adult', 'Child' ), $names );
+	}
+
 	public function empty_check_times() {
 		return array(
 			'no check-out time' => array( '14:00', '' ),
