@@ -1,0 +1,4 @@
+Significance: patch
+Type: fix
+
+Stopped adding each person type twice when an accommodation product is duplicated. In products you already duplicated, remove the extra person types on the product's edit screen.
