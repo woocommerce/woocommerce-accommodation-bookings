@@ -49,7 +49,7 @@ The fixtures reset only the records they own. They block external HTTP requests 
 The fixtures stop without the `ACCOM_E2E` constant. Use a dedicated test store with its own database, never one with real data.
 
 1. In the site's `wp-config.php`, set `ACCOM_E2E` to `true`. For the `warnings` check, also set `WP_DEBUG` and `WP_DEBUG_LOG` to `true` and `WP_DEBUG_DISPLAY` to `false`.
-2. Activate WooCommerce, Bookings, this plugin and Storefront.
+2. Activate WooCommerce, Bookings, this plugin and Storefront. The plugin must be this checkout, placed or linked in `wp-content/plugins/` under the checkout's folder name: the tests load the fixtures from there.
 3. Copy `fixtures/local.php` to `wp-content/mu-plugins/accommodation-e2e.php`, again whenever it changes, and `node_modules/@woocommerce/extension-tooling/bin/e2e-log-marker.php` to the same folder.
 4. Set `ACCOM_E2E_WP_PATH=/absolute/path/to/wordpress` and `WP_BASE_URL`, then run Playwright directly, because `test:e2e:regression` targets the browser test site:
 
@@ -59,7 +59,7 @@ ACCOM_E2E_REGRESSION=1 ./node_modules/.bin/playwright test --config tests/e2e/pl
 
 ## Worktrees
 
-Export the ports as [AGENTS.md](../../AGENTS.md#commands) says. Before you remove a worktree, destroy its three sites with the same ports exported. Use semicolons: a site that was never started exits 1.
+Export the ports as [AGENTS.md](../../AGENTS.md#commands) says. Before you remove a worktree, destroy its three sites with the same ports exported. Use semicolons so that each command runs: the last one exits 1 when the browser test site was never set up.
 
 ```bash
 pnpm run env:dev:destroy --force; pnpm run env:test:destroy --force; pnpm run wp-env:e2e destroy --force

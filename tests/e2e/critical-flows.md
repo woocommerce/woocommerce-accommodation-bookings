@@ -5,7 +5,7 @@ The flows come from the [critical-flows wiki](https://github.com/woocommerce/woo
 | Critical flow | Spec | Test |
 | --- | --- | --- |
 | Plugin activation | `admin.spec.js` | Store admin can login and make sure extension is activated |
-| Missing WooCommerce or Bookings | None | Not a browser test. `tests/phpunit/test-dependencies.php` covers the dependency states |
+| Missing WooCommerce or Bookings | None | Not a browser test. `tests/phpunit/test-dependencies.php` covers inactive, missing and outdated Bookings. Nothing covers a missing WooCommerce |
 | Setup and configuration | `admin.spec.js` | Store admin can configure accommodation settings |
 | Create accommodation product | `product.spec.js` | Store admin can create an Accommodation product |
 | Check-in and check-out labels | `product.spec.js` | Verify labels "Select check-in" and "Select check-out" works expected. |
