@@ -22,7 +22,7 @@ jobs:
     if: github.event.pull_request.draft == false
     permissions:
       contents: read
-    uses: woocommerce/.github/.github/workflows/plugin-build-zip.yml@1535e14bc4c08280297770f428672f935eea68ca # shared @ 2026-12-16
+    uses: woocommerce/.github/.github/workflows/plugin-build-zip.yml@7fbabb7f808038dcb005f71391cc0cc4e91a4bfd # shared @ 2026-12-16
     with:
       artifact-name: preview-candidate-zip
 
@@ -33,7 +33,7 @@ jobs:
       actions: read
       contents: read
       pull-requests: write
-    uses: woocommerce/.github/.github/workflows/plugin-test-the-build.yml@1535e14bc4c08280297770f428672f935eea68ca # shared @ 2026-12-16
+    uses: woocommerce/.github/.github/workflows/plugin-test-the-build.yml@7fbabb7f808038dcb005f71391cc0cc4e91a4bfd # shared @ 2026-12-16
     with:
       plugin-slug: woocommerce-accommodation-bookings
       playground-files: |
@@ -55,7 +55,7 @@ jobs:
       actions: write
       id-token: write
       pull-requests: read
-    uses: woocommerce/.github/.github/workflows/plugin-pr-ci-private-deps.yml@1535e14bc4c08280297770f428672f935eea68ca # shared @ 2026-12-16
+    uses: woocommerce/.github/.github/workflows/plugin-pr-ci-private-deps.yml@7fbabb7f808038dcb005f71391cc0cc4e91a4bfd # shared @ 2026-12-16
     with:
       local-ci-receipts: true
       pr-candidate: ${{ needs.package.result == 'success' && toJSON(needs.package.outputs) || '' }}
@@ -84,7 +84,7 @@ jobs:
     timeout-minutes: 5
     permissions: {}
     steps:
-      - uses: woocommerce/.github/actions/check-pr-results@1535e14bc4c08280297770f428672f935eea68ca # shared @ 2026-12-16
+      - uses: woocommerce/.github/actions/check-pr-results@7fbabb7f808038dcb005f71391cc0cc4e91a4bfd # shared @ 2026-12-16
         with:
           ci-result: ${{ needs.ci.result }}
           version-result: ${{ needs.version-check.result }}
@@ -94,7 +94,7 @@ jobs:
     needs: required
     if: ${{ !cancelled() }}
     permissions: {}
-    uses: woocommerce/.github/.github/workflows/plugin-pr-notify.yml@e8b1601971842b9e2a82cf1c694827850b3f139c
+    uses: woocommerce/.github/.github/workflows/plugin-pr-notify.yml@7fbabb7f808038dcb005f71391cc0cc4e91a4bfd
     with:
       result: ${{ needs.required.result }}
       slack-channel: '#team-somewherewarm-ci'
