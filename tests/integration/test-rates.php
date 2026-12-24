@@ -481,6 +481,61 @@ class Accommodation_Rates_Test extends WP_UnitTestCase {
 		$this->assertSame( 150.0, $this->night_cost( $saved, $night ) );
 	}
 
+	public function test_saving_the_room_panel_keeps_availability_rules_and_restricted_days() {
+		$night   = ( (int) gmdate( 'Y' ) + 1 ) . '-12-01';
+		$weekday = gmdate( 'w', strtotime( $night ) );
+		$product = accommodation_test_room();
+		$this->assertSame( 100.0, $this->night_cost( $product, $night ) );
+
+		$saved = $this->save_rates_form(
+			$product,
+			$this->rates_form( $product, $night, 0 ) + array(
+				'wc_accommodation_booking_availability_type' => array( 'custom' ),
+				'wc_accommodation_booking_availability_bookable' => array( 'no' ),
+				'wc_accommodation_booking_availability_priority' => array( '5' ),
+				'wc_accommodation_booking_availability_from_date' => array( $night ),
+				'wc_accommodation_booking_availability_to_date' => array( $night ),
+				'_wc_accommodation_booking_has_restricted_days' => 'yes',
+				'_wc_accommodation_booking_restricted_days' => array( $weekday => $weekday ),
+			)
+		);
+
+		$this->assertSame(
+			array(
+				array(
+					'type'     => 'custom',
+					'bookable' => 'no',
+					'priority' => 5,
+					'from'     => $night,
+					'to'       => $night,
+				),
+			),
+			$saved->get_availability( 'edit' )
+		);
+		$this->assertTrue( (bool) $saved->has_restricted_days() );
+		$this->assertSame( array( $weekday => $weekday ), $saved->get_restricted_days( 'edit' ) );
+		// The closed night is refused, and so is a start on a weekday that is not allowed.
+		foreach ( array( $night, gmdate( 'Y-m-d', strtotime( $night . ' +1 day' ) ) ) as $refused ) {
+			list( $year, $month, $day ) = explode( '-', $refused );
+			$this->assertWPError(
+				WC_Bookings_Cost_Calculation::calculate_booking_cost(
+					wc_bookings_get_posted_data(
+						array(
+							'wc_bookings_field_start_date_year' => $year,
+							'wc_bookings_field_start_date_month' => $month,
+							'wc_bookings_field_start_date_day' => $day,
+							'wc_bookings_field_duration' => 1,
+						),
+						$saved
+					),
+					$saved
+				),
+				$refused
+			);
+		}
+		$this->assertSame( 100.0, $this->night_cost( $saved, gmdate( 'Y-m-d', strtotime( $night . ' +7 days' ) ) ) );
+	}
+
 	public function standard_rate_edits() {
 		return array(
 			'unchanged standard rate' => array( 'equals', 100, false ),
