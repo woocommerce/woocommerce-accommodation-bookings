@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * WC Accommodation Bookings class
  *
  * @class   WC_Accommodation_Bookings_Plugin
- * @version 1.6.1
+ * @version x.x.x
  */
 class WC_Accommodation_Bookings_Plugin {
 
@@ -98,11 +98,13 @@ class WC_Accommodation_Bookings_Plugin {
 	 * Handles additional tasks when product is duplicated.
 	 *
 	 * @since 1.1.14
+	 * @deprecated x.x.x Bookings copies the person types of every booking product.
 	 * @param  WC_Product $new_product Duplicated product.
 	 * @param  WC_Product $product     Original product.
 	 * @return void
 	 */
 	public function woocommerce_duplicate_product( $new_product, $product ) {
+		wc_deprecated_function( __METHOD__, 'x.x.x', 'WC_Bookings_Admin::woocommerce_duplicate_product' );
 		if ( $product->is_type( 'accommodation-booking' ) ) {
 			// Clone and re-save person types.
 			foreach ( $product->get_person_types() as $person_type ) {
@@ -162,7 +164,6 @@ class WC_Accommodation_Bookings_Plugin {
 
 		if ( is_admin() ) {
 			add_action( 'init', array( $this, 'admin_includes' ), 10 );
-			add_action( 'woocommerce_product_duplicate', array( $this, 'woocommerce_duplicate_product' ), 10, 2 );
 		}
 
 		add_action( 'shutdown', array( $this, 'install' ) );
