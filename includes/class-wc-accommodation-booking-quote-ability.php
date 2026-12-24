@@ -11,17 +11,27 @@ defined( 'ABSPATH' ) || exit;
  * Read-only accommodation stay quote.
  *
  * @since 1.6.0
- * @version 1.6.1
+ * @version x.x.x
  */
-class WC_Accommodation_Booking_Quote_Ability {
+class WC_Accommodation_Booking_Quote_Ability implements \Automattic\WooCommerce\Abilities\AbilityDefinition {
 
 	/**
-	 * Register a property-scoped quote.
+	 * Get the ability name.
 	 *
-	 * @since 1.6.0
-	 * @return void
+	 * @since x.x.x
+	 * @return string
 	 */
-	public static function register() {
+	public static function get_name(): string {
+		return 'woocommerce-accommodation-bookings/explain-stay-quote';
+	}
+
+	/**
+	 * Get the registration arguments.
+	 *
+	 * @since x.x.x
+	 * @return array<string,mixed>
+	 */
+	public static function get_registration_args(): array {
 		$id     = array(
 			'type'    => 'integer',
 			'minimum' => 1,
@@ -31,73 +41,81 @@ class WC_Accommodation_Booking_Quote_Ability {
 			'pattern' => '^\d{4}-\d{2}-\d{2}$',
 		);
 		$amount = array( 'type' => 'number' );
-		wp_register_ability(
-			'woocommerce-accommodation-bookings/explain-stay-quote',
-			array(
-				'label'               => __( 'Explain a stay quote', 'woocommerce-accommodation-bookings' ),
-				'description'         => 'Check a stay and explain each night before checkout. Rates include guest and resource charges. Rule references are zero-based positions in the saved rate_rules list. Total is the Bookings price before shop tax display, display_total is the storefront amount.',
-				'category'            => 'woocommerce',
-				'input_schema'        => array(
-					'type'                 => 'object',
-					'properties'           => array(
-						'product_id'  => $id,
-						'resource_id' => $id,
-						'persons'     => array(
-							'type'                 => 'object',
-							'description'          => 'Guest counts by person type ID. Use 0 for an untyped group.',
-							'additionalProperties' => $id,
-						),
-						'arrival'     => $date,
-						'departure'   => $date,
+		return array(
+			'label'               => __( 'Explain a stay quote', 'woocommerce-accommodation-bookings' ),
+			'description'         => 'Check a stay and explain each night before checkout. Rates include guest and resource charges. Rule references are zero-based positions in the saved rate_rules list. Total is the Bookings price before shop tax display, display_total is the storefront amount.',
+			'category'            => 'woocommerce',
+			'input_schema'        => array(
+				'type'                 => 'object',
+				'properties'           => array(
+					'product_id'  => $id,
+					'resource_id' => $id,
+					'persons'     => array(
+						'type'                 => 'object',
+						'description'          => 'Guest counts by person type ID. Use 0 for an untyped group.',
+						'additionalProperties' => $id,
 					),
-					'required'             => array( 'product_id', 'arrival', 'departure' ),
-					'additionalProperties' => false,
+					'arrival'     => $date,
+					'departure'   => $date,
 				),
-				'output_schema'       => array(
-					'type'       => 'object',
-					'properties' => array(
-						'arrival'                => $date,
-						'departure'              => $date,
-						'nights'                 => $id,
-						'currency'               => array( 'type' => 'string' ),
-						'base_cost'              => $amount,
-						'total'                  => $amount,
-						'display_total'          => $amount,
-						'price_floor_adjustment' => $amount,
-						'unexplained_difference' => $amount,
-						'charges'                => array(
-							'type'  => 'array',
-							'items' => array(
-								'type'       => 'object',
-								'properties' => array(
-									'date'            => $date,
-									'rate'            => $amount,
-									'resource_charge' => $amount,
-									'rule'            => array( 'type' => array( 'integer', 'null' ) ),
-								),
+				'required'             => array( 'product_id', 'arrival', 'departure' ),
+				'additionalProperties' => false,
+			),
+			'output_schema'       => array(
+				'type'       => 'object',
+				'properties' => array(
+					'arrival'                => $date,
+					'departure'              => $date,
+					'nights'                 => $id,
+					'currency'               => array( 'type' => 'string' ),
+					'base_cost'              => $amount,
+					'total'                  => $amount,
+					'display_total'          => $amount,
+					'price_floor_adjustment' => $amount,
+					'unexplained_difference' => $amount,
+					'charges'                => array(
+						'type'  => 'array',
+						'items' => array(
+							'type'       => 'object',
+							'properties' => array(
+								'date'            => $date,
+								'rate'            => $amount,
+								'resource_charge' => $amount,
+								'rule'            => array( 'type' => array( 'integer', 'null' ) ),
 							),
 						),
 					),
 				),
-				'permission_callback' => static function ( $input ) {
-					$product_id = is_array( $input ) ? ( $input['product_id'] ?? null ) : null;
-					return is_numeric( $product_id ) && $product_id > 0 && current_user_can( 'edit_post', (int) $product_id );
-				},
-				'execute_callback'    => array( __CLASS__, 'execute' ),
-				'meta'                => array(
-					'show_in_rest' => true,
-					'mcp'          => array(
-						'public' => true,
-						'type'   => 'tool',
-					),
-					'annotations'  => array(
-						'readonly'    => true,
-						'destructive' => false,
-						'idempotent'  => true,
-					),
+			),
+			'permission_callback' => static function ( $input ) {
+				$product_id = is_array( $input ) ? ( $input['product_id'] ?? null ) : null;
+				return is_numeric( $product_id ) && $product_id > 0 && current_user_can( 'edit_post', (int) $product_id );
+			},
+			'execute_callback'    => array( __CLASS__, 'execute' ),
+			'meta'                => array(
+				'show_in_rest' => true,
+				'mcp'          => array(
+					'public' => true,
+					'type'   => 'tool',
 				),
-			)
+				'annotations'  => array(
+					'readonly'    => true,
+					'destructive' => false,
+					'idempotent'  => true,
+				),
+			),
 		);
+	}
+
+	/**
+	 * Former `wp_abilities_api_init` callback.
+	 *
+	 * @since 1.6.0
+	 * @deprecated x.x.x WooCommerce registers the ability from its definition class.
+	 * @return void
+	 */
+	public static function register() {
+		wc_deprecated_function( __METHOD__, 'x.x.x' );
 	}
 
 	/**

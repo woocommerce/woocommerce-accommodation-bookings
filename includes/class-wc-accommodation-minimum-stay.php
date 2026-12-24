@@ -12,17 +12,28 @@ defined( 'ABSPATH' ) || exit;
  *
  * @version x.x.x
  */
-class WC_Accommodation_Minimum_Stay {
+class WC_Accommodation_Minimum_Stay implements \Automattic\WooCommerce\Abilities\AbilityDefinition {
+	protected const ACTION       = 'apply';
 	private const PORTFOLIO_PAGE = 5;
 	private const PORTFOLIO_DAYS = 7;
 
 	/**
-	 * Register separate read and write operations.
+	 * Get the ability name.
 	 *
 	 * @since x.x.x
-	 * @return void
+	 * @return string
 	 */
-	public static function register() {
+	public static function get_name(): string {
+		return 'woocommerce-accommodation-bookings/' . static::ACTION . '-minimum-stay';
+	}
+
+	/**
+	 * Get the registration arguments. Reading and writing are separate operations.
+	 *
+	 * @since x.x.x
+	 * @return array<string,mixed>
+	 */
+	public static function get_registration_args(): array {
 		$positive = array(
 			'type'    => 'integer',
 			'minimum' => 1,
@@ -50,168 +61,162 @@ class WC_Accommodation_Minimum_Stay {
 			'product_id' => $positive,
 			'rules'      => array( 'type' => 'object' ),
 		);
-		self::register_portfolio( $schema['properties'] );
-		foreach ( array( 'preview', 'apply' ) as $action ) {
-			$apply = 'apply' === $action;
-			if ( $apply ) {
-				$schema['properties']['version'] = array(
-					'type'      => 'string',
-					'minLength' => 1,
-				);
-				$schema['required'][]            = 'version';
-			}
-			wp_register_ability(
-				'woocommerce-accommodation-bookings/' . $action . '-minimum-stay',
-				array(
-					'label'               => $apply ? __( 'Apply a minimum stay', 'woocommerce-accommodation-bookings' ) : __( 'Preview a minimum stay', 'woocommerce-accommodation-bookings' ),
-					'description'         => $apply ? 'After approval, submit the reviewed room, arrival, minimum nights, resource and preview version.' : 'Compare availability and prices around a proposed minimum stay without reserving the room.',
-					'category'            => 'woocommerce',
-					'input_schema'        => $schema,
-					'output_schema'       => array(
-						'type'       => 'object',
-						'properties' => $output + ( $apply ? array(
-							'min_nights' => $positive,
-							'changed'    => array( 'type' => 'boolean' ),
-							'boundary'   => array( 'type' => 'object' ),
-						) : array(
-							'saved'         => array(
-								'type'    => 'integer',
-								'minimum' => 0,
-							),
-							'proposed'      => $positive,
-							'source'        => array( 'type' => 'string' ),
-							'catalog_price' => array( 'type' => 'object' ),
-							'stays'         => array(
-								'type'  => 'array',
-								'items' => array( 'type' => 'object' ),
-							),
-							'version'       => array( 'type' => 'string' ),
-						) ),
-					),
-					'permission_callback' => static function ( $input ) {
-						return isset( $input['product_id'] ) && current_user_can( 'edit_post', (int) $input['product_id'] );
-					},
-					'execute_callback'    => static function ( $input ) use ( $apply ) {
-						return self::review( $input, $apply );
-					},
-					'meta'                => array(
-						'show_in_rest' => true,
-						'mcp'          => array(
-							'public' => true,
-							'type'   => 'tool',
-						),
-						'annotations'  => array(
-							'readonly'    => ! $apply,
-							'destructive' => $apply,
-							'idempotent'  => ! $apply,
-						),
-					),
-				)
-			);
+		if ( 'preview-portfolio' === static::ACTION ) {
+			return self::get_portfolio_args( $schema['properties'] );
 		}
+		$apply = 'apply' === static::ACTION;
+		if ( $apply ) {
+			$schema['properties']['version'] = array(
+				'type'      => 'string',
+				'minLength' => 1,
+			);
+			$schema['required'][]            = 'version';
+		}
+		return array(
+			'label'               => $apply ? __( 'Apply a minimum stay', 'woocommerce-accommodation-bookings' ) : __( 'Preview a minimum stay', 'woocommerce-accommodation-bookings' ),
+			'description'         => $apply ? 'After approval, submit the reviewed room, arrival, minimum nights, resource and preview version.' : 'Compare availability and prices around a proposed minimum stay without reserving the room.',
+			'category'            => 'woocommerce',
+			'input_schema'        => $schema,
+			'output_schema'       => array(
+				'type'       => 'object',
+				'properties' => $output + ( $apply ? array(
+					'min_nights' => $positive,
+					'changed'    => array( 'type' => 'boolean' ),
+					'boundary'   => array( 'type' => 'object' ),
+				) : array(
+					'saved'         => array(
+						'type'    => 'integer',
+						'minimum' => 0,
+					),
+					'proposed'      => $positive,
+					'source'        => array( 'type' => 'string' ),
+					'catalog_price' => array( 'type' => 'object' ),
+					'stays'         => array(
+						'type'  => 'array',
+						'items' => array( 'type' => 'object' ),
+					),
+					'version'       => array( 'type' => 'string' ),
+				) ),
+			),
+			'permission_callback' => static function ( $input ) {
+				return isset( $input['product_id'] ) && current_user_can( 'edit_post', (int) $input['product_id'] );
+			},
+			'execute_callback'    => static function ( $input ) use ( $apply ) {
+				return self::review( $input, $apply );
+			},
+			'meta'                => array(
+				'show_in_rest' => true,
+				'mcp'          => array(
+					'public' => true,
+					'type'   => 'tool',
+				),
+				'annotations'  => array(
+					'readonly'    => ! $apply,
+					'destructive' => $apply,
+					'idempotent'  => ! $apply,
+				),
+			),
+		);
 	}
 
 	/**
-	 * Register a read-only preview of one minimum across listed properties and arrival dates.
+	 * Get the arguments of a read-only preview of one minimum across listed properties and arrival dates.
 	 *
 	 * @since x.x.x
 	 * @param array<string,mixed> $fields Input fields of the single-property preview.
-	 * @return void
+	 * @return array<string,mixed>
 	 */
-	private static function register_portfolio( $fields ) {
+	private static function get_portfolio_args( $fields ) {
 		$stays = array(
 			'type'  => 'array',
 			'items' => array( 'type' => 'object' ),
 		);
 		$count = array( 'type' => 'integer' );
-		wp_register_ability(
-			'woocommerce-accommodation-bookings/preview-portfolio-minimum-stay',
-			array(
-				'label'               => __( 'Preview a minimum stay across properties', 'woocommerce-accommodation-bookings' ),
-				'description'         => 'Preview one proposed minimum stay for each listed property and arrival date, five properties per page, without changing anything. Repeat with the same input and next_cursor for the next page. Totals count every page so far; present them as portfolio totals only when complete is true.',
-				'category'            => 'woocommerce',
-				'input_schema'        => array(
-					'type'                 => 'object',
-					'additionalProperties' => false,
-					'required'             => array( 'properties', 'from', 'to', 'min_nights' ),
-					'properties'           => array(
-						'properties' => array(
-							'type'     => 'array',
-							'minItems' => 1,
-							'maxItems' => 100,
-							'items'    => array(
-								'type'                 => 'object',
-								'additionalProperties' => false,
-								'required'             => array( 'product_id' ),
-								'properties'           => array_intersect_key( $fields, array_flip( array( 'product_id', 'resource_id', 'persons' ) ) ),
-							),
-						),
-						'from'       => array( 'description' => 'First arrival date.' ) + $fields['arrival'],
-						'to'         => array( 'description' => 'Last arrival date, at most six days after from.' ) + $fields['arrival'],
-						'min_nights' => $fields['min_nights'],
-						'cursor'     => array(
-							'type'        => 'string',
-							'description' => 'next_cursor from the previous page.',
-						),
-					),
-				),
-				'output_schema'       => array(
-					'type'       => 'object',
+		return array(
+			'label'               => __( 'Preview a minimum stay across properties', 'woocommerce-accommodation-bookings' ),
+			'description'         => 'Preview one proposed minimum stay for each listed property and arrival date, five properties per page, without changing anything. Repeat with the same input and next_cursor for the next page. Totals count every page so far; present them as portfolio totals only when complete is true.',
+			'category'            => 'woocommerce',
+			'input_schema'        => array(
+				'type'                 => 'object',
+				'additionalProperties' => false,
+				'required'             => array( 'properties', 'from', 'to', 'min_nights' ),
+				'properties'           => array(
 					'properties' => array(
-						'page'        => $count,
-						'pages'       => $count,
-						'properties'  => $count,
-						'results'     => array(
-							'type'  => 'array',
-							'items' => array(
-								'type'       => 'object',
-								'properties' => array(
-									'product_id'    => $count,
-									'status'        => array(
-										'type' => 'string',
-										'enum' => array( 'affected', 'unchanged', 'unavailable' ),
-									),
-									'code'          => array(
-										'type'        => 'string',
-										'description' => 'Why the single-property preview refused this property.',
-									),
-									'lost'          => array( 'description' => 'Stays sellable now that the proposed minimum blocks.' ) + $stays,
-									'gained'        => array( 'description' => 'Stays the saved minimum blocks that become sellable.' ) + $stays,
-									'price_changes' => array( 'description' => 'Stays sellable before and after with a different quote.' ) + $stays,
-									'unexplained'   => array( 'description' => 'Other sellability changes the minimum does not explain.' ) + $stays,
+						'type'     => 'array',
+						'minItems' => 1,
+						'maxItems' => 100,
+						'items'    => array(
+							'type'                 => 'object',
+							'additionalProperties' => false,
+							'required'             => array( 'product_id' ),
+							'properties'           => array_intersect_key( $fields, array_flip( array( 'product_id', 'resource_id', 'persons' ) ) ),
+						),
+					),
+					'from'       => array( 'description' => 'First arrival date.' ) + $fields['arrival'],
+					'to'         => array( 'description' => 'Last arrival date, at most six days after from.' ) + $fields['arrival'],
+					'min_nights' => $fields['min_nights'],
+					'cursor'     => array(
+						'type'        => 'string',
+						'description' => 'next_cursor from the previous page.',
+					),
+				),
+			),
+			'output_schema'       => array(
+				'type'       => 'object',
+				'properties' => array(
+					'page'        => $count,
+					'pages'       => $count,
+					'properties'  => $count,
+					'results'     => array(
+						'type'  => 'array',
+						'items' => array(
+							'type'       => 'object',
+							'properties' => array(
+								'product_id'    => $count,
+								'status'        => array(
+									'type' => 'string',
+									'enum' => array( 'affected', 'unchanged', 'unavailable' ),
 								),
+								'code'          => array(
+									'type'        => 'string',
+									'description' => 'Why the single-property preview refused this property.',
+								),
+								'lost'          => array( 'description' => 'Stays sellable now that the proposed minimum blocks.' ) + $stays,
+								'gained'        => array( 'description' => 'Stays the saved minimum blocks that become sellable.' ) + $stays,
+								'price_changes' => array( 'description' => 'Stays sellable before and after with a different quote.' ) + $stays,
+								'unexplained'   => array( 'description' => 'Other sellability changes the minimum does not explain.' ) + $stays,
 							),
 						),
-						'totals'      => array(
-							'type'        => 'object',
-							'description' => 'Property counts from the first page through this one.',
-						),
-						'complete'    => array(
-							'type'        => 'boolean',
-							'description' => 'True on the last page when every property was previewed.',
-						),
-						'next_cursor' => array( 'type' => array( 'string', 'null' ) ),
 					),
+					'totals'      => array(
+						'type'        => 'object',
+						'description' => 'Property counts from the first page through this one.',
+					),
+					'complete'    => array(
+						'type'        => 'boolean',
+						'description' => 'True on the last page when every property was previewed.',
+					),
+					'next_cursor' => array( 'type' => array( 'string', 'null' ) ),
 				),
-				'permission_callback' => static function () {
-					return current_user_can( 'edit_products' ); // phpcs:ignore WordPress.WP.Capabilities.Unknown -- WooCommerce product capability.
-				},
-				'execute_callback'    => static function ( $input ) {
-					return self::portfolio( $input );
-				},
-				'meta'                => array(
-					'show_in_rest' => true,
-					'mcp'          => array(
-						'public' => true,
-						'type'   => 'tool',
-					),
-					'annotations'  => array(
-						'readonly'    => true,
-						'destructive' => false,
-						'idempotent'  => true,
-					),
+			),
+			'permission_callback' => static function () {
+				return current_user_can( 'edit_products' ); // phpcs:ignore WordPress.WP.Capabilities.Unknown -- WooCommerce product capability.
+			},
+			'execute_callback'    => static function ( $input ) {
+				return self::portfolio( $input );
+			},
+			'meta'                => array(
+				'show_in_rest' => true,
+				'mcp'          => array(
+					'public' => true,
+					'type'   => 'tool',
 				),
-			)
+				'annotations'  => array(
+					'readonly'    => true,
+					'destructive' => false,
+					'idempotent'  => true,
+				),
+			),
 		);
 	}
 

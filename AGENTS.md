@@ -10,7 +10,7 @@ The plugin adds an accommodation product type to WooCommerce Bookings: guests bo
 - Storage: no tables or post types of its own. A product is a Bookings product of type `accommodation-booking`, with its settings in Bookings' `_wc_booking_*` post meta. Options: `wc_accommodation_bookings_version` and `woocommerce_accommodation_bookings_times_settings` (the store's check-in and check-out times).
 - The text domain is `woocommerce-accommodation-bookings`.
 - REST: no routes of its own. `includes/class-wc-accommodation-booking-stay-rest.php` adds the `accommodation-bookings` group to `/wc/v3/settings` and the read-only product field `accommodation_stay_rules`.
-- Abilities: six under `woocommerce-accommodation-bookings/`, registered on `wp_abilities_api_init` in the plugin class.
+- Abilities: six under `woocommerce-accommodation-bookings/`, one definition class each, added through the `woocommerce_ability_definition_classes` filter in the plugin class.
 - WP-CLI: `wp wc accommodation-bookings audit` and `minimum-stay`, in `includes/class-wc-accommodation-bookings-cli.php`.
 - Tests: `tests/phpunit/` (no private plugins), `tests/integration/` (real Bookings and Product Add-Ons; most PHP tests), `tests/isolated/` (Composer only), `tests/e2e/` (Playwright), `tests/qit/` (the QIT package) and `tests/playground/` (the pull request preview).
 - `tools/php-quality/` and `tools/php-stubs/` are separate Composer projects for the PHP checks and the PHPStan stubs.
