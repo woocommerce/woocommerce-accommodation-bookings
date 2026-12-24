@@ -11,86 +11,104 @@ defined( 'ABSPATH' ) || exit;
  * Explain whether a room can be sold and why a requested stay is unavailable.
  *
  * @since 1.6.0
- * @version 1.6.1
+ * @version x.x.x
  */
-class WC_Accommodation_Booking_Readiness_Ability {
+class WC_Accommodation_Booking_Readiness_Ability implements \Automattic\WooCommerce\Abilities\AbilityDefinition {
 	/**
-	 * Register the read-only ability.
+	 * Get the ability name.
 	 *
-	 * @since 1.6.0
-	 * @return void
+	 * @since x.x.x
+	 * @return string
 	 */
-	public static function register() {
+	public static function get_name(): string {
+		return 'woocommerce-accommodation-bookings/check-stay-readiness';
+	}
+
+	/**
+	 * Get the registration arguments.
+	 *
+	 * @since x.x.x
+	 * @return array<string,mixed>
+	 */
+	public static function get_registration_args(): array {
 		$date = array(
 			'type'        => 'string',
 			'pattern'     => '^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2})?)?$',
 			'description' => 'Store-local date, optionally with a time. A date alone uses the product’s check time.',
 		);
-		wp_register_ability(
-			'woocommerce-accommodation-bookings/check-stay-readiness',
-			array(
-				'label'               => __( 'Check accommodation stay readiness', 'woocommerce-accommodation-bookings' ),
-				'description'         => 'Check whether a room is ready to sell and explain what blocks a requested stay.',
-				'category'            => 'woocommerce',
-				'input_schema'        => array(
-					'type'                 => 'object',
-					'properties'           => array(
-						'product_id'  => array(
-							'type'    => 'integer',
-							'minimum' => 1,
-						),
-						'arrival'     => $date,
-						'departure'   => $date,
-						'resource_id' => array(
-							'type'    => 'integer',
-							'minimum' => 1,
-						),
+		return array(
+			'label'               => __( 'Check accommodation stay readiness', 'woocommerce-accommodation-bookings' ),
+			'description'         => 'Check whether a room is ready to sell and explain what blocks a requested stay.',
+			'category'            => 'woocommerce',
+			'input_schema'        => array(
+				'type'                 => 'object',
+				'properties'           => array(
+					'product_id'  => array(
+						'type'    => 'integer',
+						'minimum' => 1,
 					),
-					'required'             => array( 'product_id' ),
-					'additionalProperties' => false,
-				),
-				'output_schema'       => array(
-					'type'       => 'object',
-					'properties' => array(
-						'ready'  => array( 'type' => 'boolean' ),
-						'issues' => array(
-							'type'  => 'array',
-							'items' => array( 'type' => 'string' ),
-						),
-						'rules'  => WC_Accommodation_Bookings_Plugin::STAY_RULE_SCHEMA,
-						'stay'   => array(
-							'type'       => array( 'object', 'null' ),
-							'properties' => array(
-								'available'      => array( 'type' => array( 'boolean', 'null' ) ),
-								'reason'         => array( 'type' => array( 'string', 'null' ) ),
-								'setting'        => array( 'type' => array( 'string', 'null' ) ),
-								'rule'           => array( 'type' => array( 'object', 'null' ) ),
-								'next_arrival'   => array( 'type' => array( 'string', 'null' ) ),
-								'next_departure' => array( 'type' => array( 'string', 'null' ) ),
-							),
-						),
-					),
-					'required'   => array( 'ready', 'issues', 'rules', 'stay' ),
-				),
-				'permission_callback' => static function ( $input ) {
-					$product_id = is_array( $input ) ? ( $input['product_id'] ?? null ) : null;
-					return is_numeric( $product_id ) && $product_id > 0 && current_user_can( 'edit_post', (int) $product_id );
-				},
-				'execute_callback'    => array( __CLASS__, 'execute' ),
-				'meta'                => array(
-					'show_in_rest' => true,
-					'mcp'          => array(
-						'public' => true,
-						'type'   => 'tool',
-					),
-					'annotations'  => array(
-						'readonly'    => true,
-						'destructive' => false,
-						'idempotent'  => true,
+					'arrival'     => $date,
+					'departure'   => $date,
+					'resource_id' => array(
+						'type'    => 'integer',
+						'minimum' => 1,
 					),
 				),
-			)
+				'required'             => array( 'product_id' ),
+				'additionalProperties' => false,
+			),
+			'output_schema'       => array(
+				'type'       => 'object',
+				'properties' => array(
+					'ready'  => array( 'type' => 'boolean' ),
+					'issues' => array(
+						'type'  => 'array',
+						'items' => array( 'type' => 'string' ),
+					),
+					'rules'  => WC_Accommodation_Bookings_Plugin::STAY_RULE_SCHEMA,
+					'stay'   => array(
+						'type'       => array( 'object', 'null' ),
+						'properties' => array(
+							'available'      => array( 'type' => array( 'boolean', 'null' ) ),
+							'reason'         => array( 'type' => array( 'string', 'null' ) ),
+							'setting'        => array( 'type' => array( 'string', 'null' ) ),
+							'rule'           => array( 'type' => array( 'object', 'null' ) ),
+							'next_arrival'   => array( 'type' => array( 'string', 'null' ) ),
+							'next_departure' => array( 'type' => array( 'string', 'null' ) ),
+						),
+					),
+				),
+				'required'   => array( 'ready', 'issues', 'rules', 'stay' ),
+			),
+			'permission_callback' => static function ( $input ) {
+				$product_id = is_array( $input ) ? ( $input['product_id'] ?? null ) : null;
+				return is_numeric( $product_id ) && $product_id > 0 && current_user_can( 'edit_post', (int) $product_id );
+			},
+			'execute_callback'    => array( __CLASS__, 'execute' ),
+			'meta'                => array(
+				'show_in_rest' => true,
+				'mcp'          => array(
+					'public' => true,
+					'type'   => 'tool',
+				),
+				'annotations'  => array(
+					'readonly'    => true,
+					'destructive' => false,
+					'idempotent'  => true,
+				),
+			),
 		);
+	}
+
+	/**
+	 * Former `wp_abilities_api_init` callback.
+	 *
+	 * @since 1.6.0
+	 * @deprecated x.x.x WooCommerce registers the ability from its definition class.
+	 * @return void
+	 */
+	public static function register() {
+		wc_deprecated_function( __METHOD__, 'x.x.x' );
 	}
 
 	/**
