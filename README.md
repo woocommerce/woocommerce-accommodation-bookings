@@ -1,172 +1,75 @@
 # woocommerce-accommodation-bookings
 
-An accommodations add-on for the WooCommerce Bookings extension.
+An accommodations add-on for the WooCommerce Bookings extension. It needs WooCommerce and [WooCommerce Bookings](https://woocommerce.com/products/woocommerce-bookings/).
 
 - [Product page](https://woocommerce.com/products/woocommerce-accommodation-bookings/)
 - [Documentation](https://docs.woocommerce.com/document/woocommerce-accommodation-bookings/)
 
-## Dependencies
-
-- WooCommerce
-- [WooCommerce Bookings](https://woocommerce.com/products/woocommerce-bookings/)
-
-## Getting started
-
-### Prerequisites
-
-Use the Node.js version in `.nvmrc`, the pnpm version in `package.json`, PHP 8.4 and Composer 2. Install WP-CLI 2.12.0 on `PATH` for translations and `zip` for packaging. Start Docker before running wp-env. The plugin header gives the minimum PHP version for customer sites.
-
-Install the Playwright browser with `pnpm run test:e2e:install`.
-
-The E2E runner needs `unzip`.
-
-### Quick start
-
-Install the pnpm version pinned in `package.json`. With Corepack, run `corepack enable pnpm` after selecting the project’s Node version.
-
-```bash
-nvm use
-pnpm install --frozen-lockfile
-composer install
-pnpm run build
-```
-
-### Shared tooling
-
-`@woocommerce/extension-tooling` provides the shared build, lint, and environment commands. The CI and release workflows pin `woocommerce/.github`. `bash bin/woo-config.sh` validates `package.json`'s `config.woo` against the shared schema and prints the values with defaults applied. CI reads the configuration before installing plugin dependencies.
-
-Update the fallback version and tarball SHA-512 in `bin/extension-tooling.sh` when changing the pinned `@woocommerce/extension-tooling` dependency. `pnpm run test:build` checks these against the manifest and lockfile.
-
-## pnpm scripts
-
-```bash
-# Build
-pnpm run build          # Build assets and translations from installed dependencies
-pnpm run build:zip      # Package deploy/woocommerce-accommodation-bookings.zip
-
-# Watch mode
-pnpm run watch:build    # Rebuild JS/CSS on file changes
-
-# Tests
-pnpm run env:dev:start                      # Start the wp-env development site (see AGENTS.md for ports and worktrees)
-pnpm run env:dev:seed                       # Seed it with a browsable store
-pnpm run test:e2e:setup                     # Package the plugin, download the Bookings plugins, start and seed the browser test site
-pnpm run test:e2e:with-env                  # Full Playwright E2E pipeline: set up, run, stop
-E2E_FILTER=@foundational pnpm run test:e2e  # Run @foundational-tagged tests on a set-up site
-pnpm run test:e2e:debug                     # Run E2E tests in debug mode
-bash ./bin/e2e.sh help                      # All E2E subcommands and knobs
-
-# Quality
-pnpm run phpcompat      # Builds and checks the release ZIP
-pnpm run lint:js        # Authored JavaScript and formatting (same as CI)
-pnpm run lint:style     # Stylelint on CSS/SCSS
-```
-
-## PHP tests
-
-The default suite checks dates, data stores and dependency handling with WordPress and WooCommerce. Each dependency state runs in its own WordPress request. No private plugins are required. After installing dependencies, choose a host or Docker run.
-
-For a host run, use a dedicated database and disposable directories. The installer replaces the test files and database tables.
-
-```bash
-export WP_TESTS_DIR=/tmp/wordpress-tests-lib
-bash bin/install.sh accommodation_test root password localhost
-pnpm run test:php
-composer test:php -- --filter testTimestampKeepsTheDate
-```
-
-Set `WC_CORE_DIR` to override the default `/tmp/woocommerce` directory. CI uses `test:php:unit` as an alias for `test:php`.
-
-For Docker, run `pnpm run env:test:start`, then `pnpm run test:php:env`. The first run installs the test libraries. Use `pnpm run test:php:env:setup` to reinstall them and `pnpm run test:php:env:help` for version options.
-
-`pnpm run test` runs the host suite, isolated tooling checks and build tests once each. Tests that need Bookings and Product Add-Ons use the [integration setup](tests/integration/README.md).
-
-To collect local line and branch coverage, install a PHP-compatible Xdebug driver
-and enable its coverage mode:
-
-```bash
-XDEBUG_MODE=coverage composer test:php -- --path-coverage --coverage-html coverage/unit --coverage-text
-```
-
-PCOV can collect line coverage with `php -d pcov.enabled=1 vendor/bin/phpunit
---coverage-html coverage/unit --coverage-text`; it does not provide branch coverage.
-An absent or disabled driver produces PHPUnit's coverage-driver warning.
-`coverage/unit/index.html` includes unexecuted PHP in `includes/` and the plugin
-entry point. Tests, dependencies and generated files are outside its source
-scope. Coverage is optional and does not change the normal test command.
-
 ## Read stay rules through WP-CLI
 
-Run the WooCommerce product command as a user who can edit the accommodation product.
+Run the WooCommerce product command as a user who can edit the accommodation product:
 
 ```bash
 wp wc product get "$product_id" --fields=accommodation_stay_rules --format=json --user="$operator"
 ```
 
-The field reports effective check-in and check-out, their sources, night limits, rates, and resources. A fixed time supplied by the existing product filter keeps its value when the store default changes. The product field is read-only.
+The read-only field reports the effective check-in and check-out times, their sources, night limits, rates and resources. Don't pass `--context`: WP-CLI keeps that flag for itself, and the default REST context returns the field.
 
-WooCommerce 11.3 and 11.4 do not register `wp wc setting`. Use the authenticated WooCommerce REST API to read or update store defaults at `/wc/v3/settings/accommodation-bookings/check_in` and `/wc/v3/settings/accommodation-bookings/check_out`. Send a `value` such as `"16:00"` in a `PUT` request, then rerun the product command to verify the effective time. WP-CLI uses `--context` for its own bootstrap. The product command above works with its default REST context.
+WooCommerce registers no `wp wc setting` command. Read or change the store's default times through the REST API at `/wc/v3/settings/accommodation-bookings/check_in` and `/wc/v3/settings/accommodation-bookings/check_out`: send a `value` such as `"16:00"` in a `PUT` request, then run the product command again. A time that a product gets from the `woocommerce_accommodation_booking_get_check_times` filter does not follow the store default.
 
-## Deployment
+## Development
 
-Run `Start Release` to prepare the release and `Publish release` to ship it.
+Use the Node.js version in `.nvmrc`, the pnpm version in `package.json` (with Corepack, `corepack enable pnpm`), PHP 8.4 and Composer 2. The build needs WP-CLI on `PATH` for the translation template; CI uses 2.12.0. The ZIP needs `zip` and `rsync`, and the Composer checks need `jq`. wp-env needs Docker. E2E also needs `unzip` and a `gh` login that can read the private Bookings repositories. The plugin header gives the minimum PHP version for stores.
 
-Before starting a release, make sure that:
-
-- Everything you want to ship has been merged into `trunk`, and each of those pull requests left a change file under [`changelog/`](https://github.com/woocommerce/woocommerce-accommodation-bookings/tree/trunk/changelog).
-- An open [milestone](https://github.com/woocommerce/woocommerce-accommodation-bookings/milestones) titled after the version (e.g. `1.4.0`) exists. The workflow refuses to start without one.
-
-To start the release, run the [Start Release workflow](https://github.com/woocommerce/woocommerce-accommodation-bookings/actions/workflows/release-start.yml) on `trunk` from the Actions tab. Enter the release version and optionally the WordPress and WooCommerce "tested up to" versions. Leave either optional field blank to keep its current value.
-
-On a `release/X.Y.Z` branch, the workflow bumps the version and tested-up-to headers, compiles the change files under `changelog/` into `changelog.txt` and deletes the ones it consumed, copies the release's entries into the `readme.txt` changelog, then opens a pull request against `trunk`. It also posts a comment on the PR comparing the changelog entries with the issues in the milestone - review that comment to make sure nothing is missing.
-
-A smoke test workflow runs on the release branch ([ci-release-smoke-test.yml](https://github.com/woocommerce/woocommerce-accommodation-bookings/blob/trunk/.github/workflows/ci-release-smoke-test.yml)). Review the release PR and wait for its required checks. Normal PRs can continue to merge into `trunk`. Assign changes merged after the branch cut to the next milestone that Start Release opens.
-
-Run [Publish release](https://github.com/woocommerce/woocommerce-accommodation-bookings/actions/workflows/ci-release.yml) from `trunk` with the release branch name, or run:
+### Quick start
 
 ```bash
-gh workflow run ci-release.yml --ref trunk -f branch=release/X.Y.Z
+nvm use
+pnpm install --frozen-lockfile
+composer install
+pnpm run build       # assets and translations
+pnpm run build:zip   # deploy/woocommerce-accommodation-bookings.zip
 ```
 
-The workflow tests, builds, and tags the branch head. It deploys the tested ZIP to WordPress.org, then merges the release PR. GitHub deletes the release branch after merging. The workflow also closes the shipped milestone and reports progress in `#team-somewherewarm-releases`.
+Commands, checks and the rules for changes are in [AGENTS.md](AGENTS.md). Each test suite beyond the default one has a guide: [integration](tests/integration/README.md), [E2E](tests/e2e/README.md), [QIT](tests/qit/README.md) and [Playground previews](tests/playground/README.md).
 
-If the deployment fails or GitHub blocks the merge, resolve the cause and re-run only the failed jobs. If the PR head changed or there is a conflict, finish the merge through the PR after checking the deployed tag and preserving new changelog fragments. If a release needs source changes after its version was tagged, coordinate recovery before starting another run. Keep the released tag and ZIP intact for any version that reached the store.
+### PHP tests
 
-## AI code reviews
+The default suite needs WordPress and WooCommerce, and no private plugins. Run it in Docker with the commands in [AGENTS.md](AGENTS.md#commands), or on the host. A host run needs `git`, `svn` and a MySQL client. Use a dedicated database and disposable directories: the installer replaces the test files and the database tables.
 
-[CodeRabbit](https://docs.coderabbit.ai/platforms/github-com) requires its GitHub App
-to have access to this repository. A WooCommerce organization owner must grant that
-access; committing [`.coderabbit.yaml`](.coderabbit.yaml) does not install the app.
+```bash
+export WP_TESTS_DIR=/tmp/wordpress-tests-lib
+bash bin/install.sh accommodation_test root password localhost
+composer test:php
+composer test:php -- --filter testTimestampKeepsTheDate
+```
 
-Once enabled, CodeRabbit reviews non-draft PRs targeting the default branch when
-opened or marked ready, then reviews new commits. The configuration follows the
-default branch if it is renamed. Reviews use the repository's agent guidance and
-pause after five reviewed commits to limit repeated reviews.
+WooCommerce goes to `/tmp/woocommerce` unless you set `WC_CORE_DIR`. For coverage, set `XDEBUG_MODE=coverage` and add `--coverage-html coverage/unit --path-coverage`; PCOV works without `--path-coverage`.
 
-Use these [PR comment commands](https://docs.coderabbit.ai/guides/commands):
+## Local CI (optional)
 
-- `@coderabbitai review`: review changes since the last review.
-- `@coderabbitai full review`: review the whole PR again.
-- `@coderabbitai pause`: pause automatic reviews.
-- `@coderabbitai resume`: resume automatic reviews.
+[gh-local-ci](https://github.com/woocommerce/gh-local-ci) runs some CI checks on your machine before a push. It needs a full checkout, the tools above and typos 1.51.1. Install it with `gh extension install woocommerce/gh-local-ci`, or update it with `gh extension upgrade local-ci` (v0.5.3 or later).
 
-Add `@coderabbitai ignore` to the PR description to skip automatic reviews for that
-PR. Human review and CI checks still apply.
+Run `gh local-ci plan` to preview checks for committed changes against `trunk`. Authorized contributors can run `gh local-ci setup` to sign in and install the pre-push hook. Use `LOCAL_CI=0 git push` to skip it once.
 
-## Compatibility
+GitHub Actions runs checks without a matching receipt and repeats 10% of eligible passing jobs to compare results. Workflow changes run entirely in Actions.
 
-This extension is compatible with:
+## Releasing
 
-- [WooCommerce Blocks](https://woo.com/products/woocommerce-gutenberg-products-block/)
-- [WooCommerce Payments](https://woocommerce.com/products/woopayments/)
+Two GitHub Actions workflows run on `trunk`. Work on `trunk` continues during a release.
 
-### Database integration tests
+1. Check that everything to ship is merged with its change file in `changelog/`, and that an open [milestone](https://github.com/woocommerce/woocommerce-accommodation-bookings/milestones) is named after the version. `Start Release` stops without one.
+2. Run [Start Release](https://github.com/woocommerce/woocommerce-accommodation-bookings/actions/workflows/release-start.yml) with the version and, if they change, the WordPress and WooCommerce "tested up to" versions. It opens a `release/X.Y.Z` pull request with the version bump, the compiled `changelog.txt` and the release's entries in the `readme.txt` changelog, and comments on it with the changelog compared to the milestone. Read that comment.
+3. Review the pull request and wait for its checks, the release smoke test included. Changes merged into `trunk` after the branch was cut belong to the next milestone, which `Start Release` opens.
+4. Run [Publish release](https://github.com/woocommerce/woocommerce-accommodation-bookings/actions/workflows/ci-release.yml) from `trunk` with the release branch: `gh workflow run ci-release.yml --ref trunk -f branch=release/X.Y.Z`. It tests, builds and tags the branch head, deploys the tested ZIP to WordPress.org, merges the pull request, closes the milestone, publishes the [QIT test package](tests/qit/README.md) and reports in `#team-somewherewarm-releases`.
 
-See [the integration guide](tests/integration/README.md) for isolated setup,
-selectable dependency versions, reset, full/focused runs and optional PHP coverage.
-This suite uses real WordPress, WooCommerce, Bookings and Product Add-ons.
+If a run fails:
 
-### Browser persistence regressions
+- **Re-run only the failed jobs.** Once an attempt has pinned the release commit and ZIP, the workflow refuses to re-run all jobs.
+- **WordPress.org does not offer the version after ten minutes.** The release is committed to SVN. If release confirmation is pending, confirm it from the email sent to the plugin committers, then re-run the failed jobs. The deploy finds the tag in place and does not upload again.
+- **GitHub blocked the merge.** Fix the cause and re-run the failed jobs. If the pull request head changed or conflicts, finish the merge through the pull request after checking the deployed tag, and keep new change files.
+- **The release needs source changes after it was tagged.** Coordinate before you start another run. Never alter the tag or ZIP of a version that reached WordPress.org.
 
-See [tests/e2e/README.md](tests/e2e/README.md) for isolated setup, full and focused
-commands, supported checkout modes and fixture reset.
+## Maintainers
+
+[`request-review.yml`](.github/workflows/request-review.yml) asks the `somewherewarm` team to review pull requests from outside the team. [CodeRabbit](https://docs.coderabbit.ai/platforms/github-com) reviews pull requests that are not drafts, once a WooCommerce organization owner has given its GitHub App access to the repository; [`.coderabbit.yaml`](.coderabbit.yaml) configures it, and its [comment commands](https://docs.coderabbit.ai/guides/commands) pause, resume or repeat a review.

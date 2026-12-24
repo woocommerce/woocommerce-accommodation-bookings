@@ -99,7 +99,7 @@ New admin screens and changes to existing ones follow the WordPress Design Syste
 - CI, tooling and docs changes need no entry. The pull request gets the `no changelog` label instead.
 - Never edit `changelog.txt` or the changelog in `readme.txt`. The release compiles the first from the change files and copies the release's entries into the second.
 - The pull request template has no milestone box, and nothing assigns the milestone for you.
-- Releases run from the `Start Release` and `Publish release` workflows ([steps](README.md#deployment)). Never push to `trunk` or start a release yourself.
+- Releases run from the `Start Release` and `Publish release` workflows ([steps](README.md#releasing)). Never push to `trunk` or start a release yourself.
 - `Publish release` deploys to WordPress.org. In `package.json`, keep `config.woo.release.wpOrgSlug` and the top-level `config.wp_org_slug` equal: the deploy stops when they differ.
 
 ## Shared tooling
