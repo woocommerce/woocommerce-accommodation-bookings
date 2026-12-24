@@ -48,7 +48,7 @@ WooCommerce goes to `/tmp/woocommerce` unless you set `WC_CORE_DIR`. For coverag
 
 ## Local CI (optional)
 
-[gh-local-ci](https://github.com/woocommerce/gh-local-ci) runs some CI checks on your machine before a push. It needs a full checkout, the tools above and typos 1.51.1. Install it with `gh extension install woocommerce/gh-local-ci`, or update it with `gh extension upgrade local-ci` (v0.5.3 or later).
+[gh-local-ci](https://github.com/woocommerce/gh-local-ci) runs some CI checks on your machine before a push. It needs a full checkout, the tools above and typos 1.51.1. Install it with `gh extension install woocommerce/gh-local-ci`, or update it with `gh extension upgrade local-ci`.
 
 Run `gh local-ci plan` to preview checks for committed changes against `trunk`. Authorized contributors can run `gh local-ci setup` to sign in and install the pre-push hook. Use `LOCAL_CI=0 git push` to skip it once.
 
@@ -72,4 +72,4 @@ If a run fails:
 
 ## Maintainers
 
-[`request-review.yml`](.github/workflows/request-review.yml) asks the `somewherewarm` team to review pull requests from outside the team. [CodeRabbit](https://docs.coderabbit.ai/platforms/github-com) reviews pull requests that are not drafts, once a WooCommerce organization owner has given its GitHub App access to the repository; [`.coderabbit.yaml`](.coderabbit.yaml) configures it, and its [comment commands](https://docs.coderabbit.ai/guides/commands) pause, resume or repeat a review.
+[`request-review.yml`](.github/workflows/request-review.yml) asks the `somewherewarm` team to review pull requests from outside the team. [CodeRabbit](https://docs.coderabbit.ai/platforms/github-com) reviews pull requests that are not drafts; [`.coderabbit.yaml`](.coderabbit.yaml) configures it, and its [comment commands](https://docs.coderabbit.ai/guides/commands) pause, resume or repeat a review.
