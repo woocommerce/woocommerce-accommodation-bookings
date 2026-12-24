@@ -51,7 +51,7 @@ The fixtures stop without the `ACCOM_E2E` constant. Use a dedicated test store w
 1. In the site's `wp-config.php`, set `ACCOM_E2E` to `true`. For the `warnings` check, also set `WP_DEBUG` and `WP_DEBUG_LOG` to `true` and `WP_DEBUG_DISPLAY` to `false`.
 2. Activate WooCommerce, Bookings, this plugin and Storefront. The plugin must be this checkout, placed or linked in `wp-content/plugins/` under the checkout's folder name: the tests load the fixtures from there.
 3. Copy `fixtures/local.php` to `wp-content/mu-plugins/accommodation-e2e.php`, again whenever it changes, and `node_modules/@woocommerce/extension-tooling/bin/e2e-log-marker.php` to the same folder.
-4. Set `ACCOM_E2E_WP_PATH=/absolute/path/to/wordpress` and `WP_BASE_URL`, then run Playwright directly, because `test:e2e:regression` targets the browser test site:
+4. Set `ACCOM_E2E_WP_PATH=/absolute/path/to/wordpress` and `WP_BASE_URL`. The URL must use `localhost` or `127.0.0.1` as its host: `persistence.spec.js` aborts every request to another host. Then run Playwright directly, because `test:e2e:regression` targets the browser test site:
 
 ```bash
 ACCOM_E2E_REGRESSION=1 ./node_modules/.bin/playwright test --config tests/e2e/playwright.config.js
