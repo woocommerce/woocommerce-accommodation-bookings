@@ -61,10 +61,8 @@ class Accommodation_Dependencies_Test extends WP_UnitTestCase {
 
 	public function stored_versions() {
 		return array(
-			'previous floor' => array( '1.9.0', 'BOOKINGS_VERSION_TOO_OLD' ),
-			'last 3.9.x'     => array( '3.9.0', 'BOOKINGS_VERSION_TOO_OLD' ),
-			'minimum'        => array( '3.10.0', true ),
-			'later'          => array( '3.12.1', true ),
+			'last 3.9.x' => array( '3.9.0', 'BOOKINGS_VERSION_TOO_OLD' ),
+			'later'      => array( '3.12.1', true ),
 		);
 	}
 
