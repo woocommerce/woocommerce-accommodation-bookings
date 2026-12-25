@@ -750,7 +750,9 @@ class Accommodation_Persistence_Test extends WP_UnitTestCase {
 			WC()->customer = new WC_Customer( $user );
 			WC()->cart     = new WC_Cart();
 
-			foreach ( array( $invalid, $boundary ) as $check_in ) {
+			// Before 3.11.0, Bookings accepts a stay that starts before the minimum date but ends after it.
+			$check_ins = 'min' === $limit && version_compare( WC_BOOKINGS_VERSION, '3.11.0', '<' ) ? array( $boundary ) : array( $invalid, $boundary );
+			foreach ( $check_ins as $check_in ) {
 				$_POST = array(
 					'add-to-cart'                        => $product->get_id(),
 					'wc_bookings_field_start_date_year'  => $check_in->format( 'Y' ),
