@@ -82,6 +82,7 @@ async function expectRejectedPersonBatch( page, form, before ) {
 	).toEqual( [ '22.35' ] );
 	for ( const id of [
 		owned.persons.target,
+		owned.children.target,
 		owned.products.control,
 		owned.persons.control,
 		owned.resources.control,
@@ -107,7 +108,7 @@ for ( const invalidPerson of [ 'foreign person', 'non-person record' ] ) {
 		const form = fields( await submission( page ) );
 		form[ 'person_id[1]' ] = String(
 			invalidPerson === 'non-person record'
-				? owned.resources.control
+				? owned.children.target
 				: owned.persons.control
 		);
 		form[ 'person_name[1]' ] = 'Must not overwrite';
