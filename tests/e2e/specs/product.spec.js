@@ -295,33 +295,6 @@ test.describe( 'Product Tests', () => {
 		await clearCart( page );
 	} );
 
-	test( 'Verify Rate Setting should work as expected - @foundational', async ( {
-		page,
-	} ) => {
-		const productData = {
-			title: 'Accommodation product #5',
-			baseCost: '10.00',
-			displayCost: '20.00',
-		};
-		const product = await createProduct( adminPage, productData );
-
-		await visitProductPage( page, product );
-		await unBlockUI( page );
-
-		await expect(
-			page.locator( 'p.price', { hasText: 'per night' } )
-		).toContainText( `From $${ productData.displayCost } per night` );
-
-		await fillBookingStartDate( page, getFutureDate( 1 ) );
-		await fillBookingEndDate( page, getFutureDate( 2 ) );
-
-		await expect(
-			page.locator( '.wc-bookings-booking-cost' )
-		).toContainText(
-			`Booking cost: $${ parseFloat( productDetails.baseCost ) }`
-		);
-	} );
-
 	test( 'Verify "Rates" Setting for Accommodation Booking with Range Types with Range Type "Range of certain night" - @foundational', async ( {
 		page,
 	} ) => {

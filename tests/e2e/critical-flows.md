@@ -16,7 +16,7 @@ The flows come from the [critical-flows wiki](https://github.com/woocommerce/woo
 | Room availability | `product.spec.js` | Verify the Number of Rooms Availability |
 | Minimum advance booking | `product.spec.js` | Only the first eligible check-in or a later date can reach the cart |
 | Maximum advance booking | None | Not covered |
-| Standard and display rates | `product.spec.js` | Verify Rate Setting should work as expected |
+| Standard and display rates | `product.spec.js` | Verify "Rates" Setting … "Range of certain night" |
 | Night-range rates | `product.spec.js` | Verify "Rates" Setting … "Range of certain night" |
 | Month-range rates | `product.spec.js` | Verify "Rates" Setting … "Range of months" |
 | Order check-in and check-out dates and times | `order.spec.js` | Verify Booking Details Check-In and Check-Out Date and Time Display. |
