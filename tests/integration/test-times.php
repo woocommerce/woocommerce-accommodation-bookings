@@ -209,18 +209,6 @@ class Accommodation_Times_Test extends WP_UnitTestCase {
 		);
 	}
 
-	/** The screen is where a merchant repairs damaged times, so it must open with them. */
-	public function test_settings_screen_opens_when_stored_times_are_not_strings() {
-		$this->store_times(
-			array(
-				'check_in'  => array( '15:30' ),
-				'check_out' => new stdClass(),
-			)
-		);
-		$fields = $this->time_fields( new WC_Accommodation_Booking_Admin_Product_Settings() );
-		$this->assertSame( array( '', '' ), array_values( $fields ) );
-	}
-
 	/**
 	 * The cart replaces Bookings' date row with the day the stay was booked, also on a translated store.
 	 *

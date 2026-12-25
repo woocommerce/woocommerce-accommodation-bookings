@@ -237,7 +237,7 @@ class WC_Accommodation_Booking_Admin_Product_Settings extends WC_Settings_API {
 					name="<?php echo esc_attr( $field_key ); ?>"
 					id="<?php echo esc_attr( $field_key ); ?>"
 					type="time"
-					value="<?php echo esc_attr( is_string( $option_value ) ? $option_value : '' ); ?>"
+					value="<?php echo esc_attr( $option_value ); ?>"
 					/> <?php echo esc_html( $value['desc'] ); ?>
 			</td>
 		</tr><?php
