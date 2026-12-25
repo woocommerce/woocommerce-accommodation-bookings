@@ -8,7 +8,7 @@
 /**
  * Follow a stay's times through a real site time zone, date formats and the calendar export.
  *
- * @version 1.3.15
+ * @version x.x.x
  */
 class Accommodation_Times_Test extends WP_UnitTestCase {
 	// phpcs:disable Squiz.Commenting.FunctionComment -- PHPUnit method names describe the contract under test.
@@ -153,6 +153,75 @@ class Accommodation_Times_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The settings screen shows the times in use, and saving it unchanged keeps them.
+	 *
+	 * @dataProvider stored_times
+	 */
+	public function test_settings_screen_shows_and_keeps_the_times_in_use( $stored, $check_in, $check_out ) {
+		$this->store_times( $stored );
+		$this->assertSame( array( $check_in, $check_out ), $this->times_in_use() );
+
+		$settings = new WC_Accommodation_Booking_Admin_Product_Settings();
+		$fields   = $this->time_fields( $settings );
+		$this->assertSame(
+			array(
+				'woocommerce_accommodation_bookings_times_check_in'  => $check_in,
+				'woocommerce_accommodation_bookings_times_check_out' => $check_out,
+			),
+			$fields
+		);
+
+		$settings->set_post_data( $fields );
+		$settings->process_admin_options();
+		$this->assertSame( array( $check_in, $check_out ), $this->times_in_use() );
+	}
+
+	public function stored_times() {
+		return array(
+			'never saved'       => array( null, '14:00', '14:00' ),
+			'only check-in'     => array( array( 'check_in' => '15:30' ), '15:30', '14:00' ),
+			'only check-out'    => array( array( 'check_out' => '10:15' ), '14:00', '10:15' ),
+			'both'              => array(
+				array(
+					'check_in'  => '15:30',
+					'check_out' => '10:15',
+				),
+				'15:30',
+				'10:15',
+			),
+			// An empty stored time means that none is set.
+			'check-out emptied' => array(
+				array(
+					'check_in'  => '15:30',
+					'check_out' => '',
+				),
+				'15:30',
+				'',
+			),
+			'both emptied'      => array(
+				array(
+					'check_in'  => '',
+					'check_out' => '',
+				),
+				'',
+				'',
+			),
+		);
+	}
+
+	/** The screen is where a merchant repairs damaged times, so it must open with them. */
+	public function test_settings_screen_opens_when_stored_times_are_not_strings() {
+		$this->store_times(
+			array(
+				'check_in'  => array( '15:30' ),
+				'check_out' => new stdClass(),
+			)
+		);
+		$fields = $this->time_fields( new WC_Accommodation_Booking_Admin_Product_Settings() );
+		$this->assertSame( array( '', '' ), array_values( $fields ) );
+	}
+
+	/**
 	 * The cart replaces Bookings' date row with the day the stay was booked, also on a translated store.
 	 *
 	 * @dataProvider booking_date_labels
@@ -240,6 +309,32 @@ class Accommodation_Times_Test extends WP_UnitTestCase {
 		// Nights of the 1st, 2nd and 3rd: the excluded end date is the check-out day itself.
 		$this->assertSame( 'VALUE=DATE:' . $check_in->format( 'Ymd' ), $event['DTSTART'] );
 		$this->assertSame( 'VALUE=DATE:' . $check_in->modify( '+3 days' )->format( 'Ymd' ), $event['DTEND'] );
+	}
+
+	/** Store the settings option, or leave it out as on a store that never saved it. */
+	private function store_times( $stored ) {
+		delete_option( 'woocommerce_accommodation_bookings_times_settings' );
+		if ( null !== $stored ) {
+			update_option( 'woocommerce_accommodation_bookings_times_settings', $stored );
+		}
+	}
+
+	/** The check-in and check-out times that bookings get. */
+	private function times_in_use() {
+		return array(
+			WC_Product_Accommodation_Booking::get_check_times( 'in' ),
+			WC_Product_Accommodation_Booking::get_check_times( 'out' ),
+		);
+	}
+
+	/** The names and values of the fields on the settings screen. */
+	private function time_fields( $settings ) {
+		$html   = new WP_HTML_Tag_Processor( $settings->generate_settings_html( $settings->get_form_fields(), false ) );
+		$fields = array();
+		while ( $html->next_tag( 'input' ) ) {
+			$fields[ $html->get_attribute( 'name' ) ] = $html->get_attribute( 'value' );
+		}
+		return $fields;
 	}
 
 	/** Submit the booking form the way the product page does and return the cart item. */
