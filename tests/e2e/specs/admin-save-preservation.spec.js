@@ -58,14 +58,16 @@ function fields( form ) {
 		'person_name[0]': "Adult O'Brien",
 		'person_description[0]': 'Saved description',
 		'person_menu_order[0]': '2',
+		// Bookings saves these amounts first, as posted. This plugin saves them
+		// without the trailing zero, which shows whose value is stored.
 		'person_cost[0]': '4.50',
-		'person_block_cost[0]': '2.35',
+		'person_block_cost[0]': '2.350',
 		'person_min[0]': '2',
 		'person_max[0]': '5',
 		'resource_id[0]': String( owned.resources.target ),
 		'resource_menu_order[0]': '-3',
-		'resource_cost[0]': '5.55',
-		'resource_block_cost[0]': '2.25',
+		'resource_cost[0]': '5.550',
+		'resource_block_cost[0]': '2.250',
 	};
 }
 
@@ -82,6 +84,7 @@ async function expectRejectedPersonBatch( page, form, before ) {
 	).toEqual( [ '22.35' ] );
 	for ( const id of [
 		owned.persons.target,
+		owned.children.target,
 		owned.products.control,
 		owned.persons.control,
 		owned.resources.control,
@@ -107,7 +110,7 @@ for ( const invalidPerson of [ 'foreign person', 'non-person record' ] ) {
 		const form = fields( await submission( page ) );
 		form[ 'person_id[1]' ] = String(
 			invalidPerson === 'non-person record'
-				? owned.resources.control
+				? owned.children.target
 				: owned.persons.control
 		);
 		form[ 'person_name[1]' ] = 'Must not overwrite';
@@ -124,4 +127,39 @@ test( 'A manager allowed to edit the product cannot change a denied person recor
 	const form = fields( await submission( page ) );
 	const before = fixture( 'snapshot', owned.key );
 	await expectRejectedPersonBatch( page, form, before );
+} );
+
+test( 'Valid guest type and resource costs are saved from the product form', async ( {
+	page,
+} ) => {
+	await login( page, 'shop_manager' );
+	const response = await page.request.post( '/wp-admin/post.php', {
+		form: fields( await submission( page ) ),
+		maxRedirects: 0,
+	} );
+	expect( response.status() ).toBe( 302 );
+	const after = fixture( 'snapshot', owned.key );
+	expect( after[ owned.persons.target ] ).toEqual( {
+		title: "Adult O'Brien",
+		excerpt: 'Saved description',
+		parent: owned.products.target,
+		menuOrder: 2,
+		meta: {
+			block_cost: [ '2.35' ],
+			cost: [ '4.5' ],
+			max: [ '5' ],
+			merchant_person: [ 'preserve' ],
+			min: [ '2' ],
+		},
+	} );
+	const product = after[ owned.products.target ];
+	expect( product.meta._resource_base_costs ).toEqual( [
+		{ [ owned.resources.target ]: '5.55' },
+	] );
+	expect( product.meta._resource_block_costs ).toEqual( [
+		{ [ owned.resources.target ]: '2.25' },
+	] );
+	expect( product.relationships ).toEqual( {
+		[ owned.resources.target ]: 3,
+	} );
 } );

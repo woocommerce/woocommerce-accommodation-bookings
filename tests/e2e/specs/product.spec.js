@@ -14,19 +14,15 @@ const {
 	fillBookingEndDate,
 	clearCart,
 	addToCart,
-	updateProduct,
 	unBlockUI,
-	fillBillingDetails,
-	placeOrder,
 	updateSettings,
 } = require( '../utils' );
-const { customer, pluginConfig } = require( '../config' );
+const { pluginConfig } = require( '../config' );
 
 test.describe( 'Product Tests', () => {
 	// Set customer as logged-in user.
 	test.use( { storageState: process.env.CUSTOMERSTATE } );
 	let adminPage;
-	let productId;
 	const productDetails = {
 		title: 'Accommodation product #1',
 		baseCost: '10.00',
@@ -40,8 +36,6 @@ test.describe( 'Product Tests', () => {
 		} );
 
 		await updateSettings( adminPage, pluginConfig );
-		// Create ticket product
-		productId = await createProduct( adminPage, productDetails );
 	} );
 
 	test( 'Store admin can create an Accommodation product - @foundational', async ( {
@@ -75,46 +69,11 @@ test.describe( 'Product Tests', () => {
 		).toContainText( 'Check-out time 11:00 am' );
 	} );
 
-	test( 'Verify labels "Select check-in" and "Select check-out" works expected. - @foundational', async ( {
-		page,
-	} ) => {
-		const minimumNights = parseInt( productDetails.minimumNight, 10 );
-
-		await visitProductPage( page, productId );
-
-		await expect(
-			page.locator( 'p.wc-bookings-accommodation-bookings-title' )
-		).toContainText( 'Select check-in' );
-
-		// Keep both dates in one calendar month: the check-out helper only
-		// clicks a day that the open calendar shows.
-		const checkInOffset =
-			getFutureDate( 1, 0, 0, true ).month() ===
-			getFutureDate( 1 + minimumNights, 0, 0, true ).month()
-				? 1
-				: 2 + minimumNights;
-		const startDate = getFutureDate( checkInOffset );
-		await fillBookingStartDate( page, startDate );
-
-		await expect(
-			page.locator( 'p.wc-bookings-accommodation-bookings-title' )
-		).toContainText( 'Select check-out' );
-
-		await fillBookingEndDate(
-			page,
-			getFutureDate( checkInOffset + minimumNights )
-		);
-
-		await expect(
-			page.locator( 'p.wc-bookings-accommodation-bookings-title' )
-		).toContainText( 'Selected! Re-select to change your check-in date.' );
-	} );
-
 	test( 'Verify the Number of Rooms Availability - @foundational', async ( {
 		page,
 	} ) => {
-		// Fill the rooms of a product no other test books: bookings held on
-		// the shared product would use up rooms before this test starts.
+		// Fill the rooms of a product no other test books: bookings held by
+		// another test would use up rooms before this test starts.
 		const product = await createProduct( adminPage, {
 			...productDetails,
 			title: 'Accommodation product #7',
@@ -149,116 +108,6 @@ test.describe( 'Product Tests', () => {
 
 		// Removing the in-cart bookings releases the rooms they hold.
 		await clearCart( page );
-	} );
-
-	test( 'Verify Calendar Display Mode - @foundational', async ( {
-		page,
-	} ) => {
-		await updateProduct( adminPage, productId, {
-			calendarDisplayMode: 'always_visible',
-		} );
-		await visitProductPage( page, productId );
-		await unBlockUI( page );
-		await expect( page.locator( '.ui-datepicker-calendar' ) ).toBeVisible();
-
-		await updateProduct( adminPage, productId, {
-			calendarDisplayMode: '',
-		} );
-		await visitProductPage( page, productId );
-		await unBlockUI( page );
-		await expect(
-			page.locator( '.ui-datepicker-calendar' )
-		).not.toBeVisible();
-
-		await page
-			.locator( 'input[name="wc_bookings_field_start_date_month"]' )
-			.click();
-		await unBlockUI( page );
-		await expect( page.locator( '.ui-datepicker-calendar' ) ).toBeVisible();
-	} );
-
-	test( 'Verify Accommodation Booking with Confirmation Setting - @foundational', async ( {
-		page,
-	} ) => {
-		// Use a product of its own so the shared product keeps its settings
-		// and bookings held by other tests cannot make these dates unavailable.
-		const product = await createProduct( adminPage, {
-			title: 'Accommodation product #8',
-			baseCost: '10.00',
-			requireConfirmation: true,
-		} );
-
-		await clearCart( page );
-		await visitProductPage( page, product );
-		await unBlockUI( page );
-		await expect(
-			page.locator( '.single_add_to_cart_button' )
-		).toContainText( 'Check Availability' );
-
-		await fillBookingStartDate( page, getFutureDate( 1 ) );
-		await fillBookingEndDate(
-			page,
-			getFutureDate( +productDetails.minimumNight + 1 )
-		);
-		await addToCart( page );
-
-		// Verify Accommodation Booking Process for Slot Requiring Confirmation
-		await page.goto( '/checkout' );
-		await expect(
-			page.locator(
-				'button.wc-block-components-checkout-place-order-button'
-			)
-		).toContainText( 'Request Confirmation' );
-		await fillBillingDetails( page, customer.billing, true );
-		await page
-			.locator( 'button.wc-block-components-checkout-place-order-button' )
-			.click();
-		await expect(
-			page
-				.locator( '.wc-booking-summary .status-pending-confirmation' )
-				.first()
-		).toContainText( 'Pending Confirmation' );
-	} );
-
-	test( 'Verify "Can be cancelled" Setting - @foundational', async ( {
-		page,
-	} ) => {
-		const productData = {
-			title: 'Accommodation product #3',
-			baseCost: '10.00',
-			canBeCancelled: true,
-		};
-		const product = await createProduct( adminPage, productData );
-
-		await visitProductPage( page, product );
-		await unBlockUI( page );
-
-		await fillBookingStartDate( page, getFutureDate( 5, 1 ) );
-		await fillBookingEndDate( page, getFutureDate( 7, 1 ) );
-		await addToCart( page );
-
-		// Place order
-		await page.goto( '/checkout' );
-		await page.waitForLoadState( 'networkidle' );
-		await fillBillingDetails( page, customer.billing, true );
-		await page
-			.locator( 'label.wc-block-components-radio-control__option' )
-			.first()
-			.waitFor();
-		const orderId = await placeOrder( page, true );
-
-		page.goto( '/my-account/bookings/' );
-		page.on( 'dialog', ( dialog ) => dialog.accept() );
-		await page
-			.locator( '.my_account_bookings tr', {
-				has: page.locator( 'td.order-number', { hasText: orderId } ),
-			} )
-			.locator( 'td.booking-cancel a.cancel' )
-			.click();
-
-		await expect(
-			page.getByText( 'Your booking was cancelled' ).first()
-		).toBeVisible();
 	} );
 
 	test( 'Only the first eligible check-in or a later date can reach the cart - @foundational', async ( {
@@ -328,33 +177,6 @@ test.describe( 'Product Tests', () => {
 			page.getByRole( 'link', { name: title, exact: true } )
 		).toBeVisible();
 		await clearCart( page );
-	} );
-
-	test( 'Verify Rate Setting should work as expected - @foundational', async ( {
-		page,
-	} ) => {
-		const productData = {
-			title: 'Accommodation product #5',
-			baseCost: '10.00',
-			displayCost: '20.00',
-		};
-		const product = await createProduct( adminPage, productData );
-
-		await visitProductPage( page, product );
-		await unBlockUI( page );
-
-		await expect(
-			page.locator( 'p.price', { hasText: 'per night' } )
-		).toContainText( `From $${ productData.displayCost } per night` );
-
-		await fillBookingStartDate( page, getFutureDate( 1 ) );
-		await fillBookingEndDate( page, getFutureDate( 2 ) );
-
-		await expect(
-			page.locator( '.wc-bookings-booking-cost' )
-		).toContainText(
-			`Booking cost: $${ parseFloat( productDetails.baseCost ) }`
-		);
 	} );
 
 	test( 'Verify "Rates" Setting for Accommodation Booking with Range Types with Range Type "Range of certain night" - @foundational', async ( {

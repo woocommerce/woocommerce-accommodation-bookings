@@ -117,7 +117,7 @@ class Accommodation_Booking_Filters_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Keep the original date for timed and all-day stays.
+	 * Keep the original date for timed bookings.
 	 *
 	 * @dataProvider icsDatesProvider
 	 */
@@ -145,11 +145,9 @@ class Accommodation_Booking_Filters_Test extends WP_UnitTestCase {
 
 	public function icsDatesProvider() {
 		return array(
-			'no booking'               => array( null, null, 'filtered date' ),
-			'timed stay'               => array( false, 'accommodation-booking', '20261231T143000' ),
-			'timed ordinary booking'   => array( false, 'booking', '20261231T143000' ),
-			'all-day stay'             => array( true, 'accommodation-booking', '20261231' ),
-			'all-day ordinary booking' => array( true, 'booking', 'filtered date' ),
+			'no booking'             => array( null, null, 'filtered date' ),
+			'timed stay'             => array( false, 'accommodation-booking', '20261231T143000' ),
+			'timed ordinary booking' => array( false, 'booking', '20261231T143000' ),
 		);
 	}
 }

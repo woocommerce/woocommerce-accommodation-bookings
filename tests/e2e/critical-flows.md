@@ -4,19 +4,19 @@ The flows come from the [critical-flows wiki](https://github.com/woocommerce/woo
 
 | Critical flow | Spec | Test |
 | --- | --- | --- |
-| Plugin activation | `admin.spec.js` | Store admin can login and make sure extension is activated |
+| Plugin activation | `product.spec.js` | Store admin can create an Accommodation product. The product type exists only while the plugin is active |
 | Missing WooCommerce or Bookings | None | Not a browser test. `tests/phpunit/test-dependencies.php` covers inactive, missing and outdated Bookings. Nothing covers a missing WooCommerce |
-| Setup and configuration | `admin.spec.js` | Store admin can configure accommodation settings |
+| Setup and configuration | `product.spec.js` | Store admin can create an Accommodation product. The product page shows the check-out time that the settings screen saved |
 | Create accommodation product | `product.spec.js` | Store admin can create an Accommodation product |
-| Check-in and check-out labels | `product.spec.js` | Verify labels "Select check-in" and "Select check-out" works expected. |
+| Check-in and check-out labels | `partial-days.spec.js`, `single-product-block.spec.js` | A check-out-only day ends a stay and a check-in-only day starts one. Two rooms and an ordinary product on one page keep their own forms |
 | Minimum and maximum nights | `product.spec.js` | Only the first eligible check-in or a later date can reach the cart |
-| Calendar opens on click, calendar always visible | `product.spec.js` | Verify Calendar Display Mode |
-| Confirmation setting, booking that needs confirmation | `product.spec.js` | Verify Accommodation Booking with Confirmation Setting |
-| Cancellation | `product.spec.js` | Verify "Can be cancelled" Setting |
+| Calendar opens on click, calendar always visible | None | Not a browser test. `tests/integration/test-rates.php` covers saving the display mode from the product form. The calendar itself is Bookings code |
+| Confirmation setting, booking that needs confirmation | `persistence.spec.js` | confirmation approval and deferred payment preserve the reserved room. `tests/integration/test-rates.php` covers saving the setting from the product form |
+| Cancellation | `persistence.spec.js` | independent customers cannot oversell; cancellation permits a new booking. `tests/integration/test-rates.php` covers saving the setting from the product form |
 | Room availability | `product.spec.js` | Verify the Number of Rooms Availability |
 | Minimum advance booking | `product.spec.js` | Only the first eligible check-in or a later date can reach the cart |
 | Maximum advance booking | None | Not covered |
-| Standard and display rates | `product.spec.js` | Verify Rate Setting should work as expected |
+| Standard and display rates | `product.spec.js` | Verify "Rates" Setting … "Range of certain night" |
 | Night-range rates | `product.spec.js` | Verify "Rates" Setting … "Range of certain night" |
 | Month-range rates | `product.spec.js` | Verify "Rates" Setting … "Range of months" |
 | Order check-in and check-out dates and times | `order.spec.js` | Verify Booking Details Check-In and Check-Out Date and Time Display. |

@@ -82,32 +82,6 @@ export async function createProduct( page, productDetails ) {
 			.selectOption( productDetails.calendarDisplayMode );
 	}
 
-	// Requires confirmation?
-	if ( productDetails.requireConfirmation !== undefined ) {
-		if ( productDetails.requireConfirmation ) {
-			await page
-				.locator( '#_wc_accommodation_booking_requires_confirmation' )
-				.check();
-		} else {
-			await page
-				.locator( '#_wc_accommodation_booking_requires_confirmation' )
-				.uncheck();
-		}
-	}
-
-	// Can be cancelled?
-	if ( productDetails.canBeCancelled !== undefined ) {
-		if ( productDetails.canBeCancelled ) {
-			await page
-				.locator( '#_wc_accommodation_booking_user_can_cancel' )
-				.check();
-		} else {
-			await page
-				.locator( '#_wc_accommodation_booking_user_can_cancel' )
-				.uncheck();
-		}
-	}
-
 	// Number of rooms available
 	if ( productDetails.rooms ) {
 		await switchTab( page, 'Availability' );
@@ -194,53 +168,6 @@ export async function createProduct( page, productDetails ) {
 
 	const postId = await page.locator( '#post_ID' ).inputValue();
 	return postId;
-}
-
-/**
- * Create a product in WooCommerce with given details and return product ID.
- *
- * @param {Page}   page           Playwright page object.
- * @param {never}  productId      Product ID.
- * @param {Object} productDetails Product details.
- */
-export async function updateProduct( page, productId, productDetails ) {
-	await page.goto( `/wp-admin/post.php?post=${ productId }&action=edit` );
-
-	await switchTab( page, 'General' );
-	if ( productDetails.calendarDisplayMode !== undefined ) {
-		await page
-			.locator( '#_wc_accommodation_booking_calendar_display_mode' )
-			.selectOption( productDetails.calendarDisplayMode );
-	}
-
-	if ( productDetails.requireConfirmation !== undefined ) {
-		if ( productDetails.requireConfirmation ) {
-			await page
-				.locator( '#_wc_accommodation_booking_requires_confirmation' )
-				.check();
-		} else {
-			await page
-				.locator( '#_wc_accommodation_booking_requires_confirmation' )
-				.uncheck();
-		}
-	}
-
-	// Can be cancelled?
-	if ( productDetails.canBeCancelled !== undefined ) {
-		if ( productDetails.canBeCancelled ) {
-			await page
-				.locator( '#_wc_accommodation_booking_user_can_cancel' )
-				.check();
-		} else {
-			await page
-				.locator( '#_wc_accommodation_booking_user_can_cancel' )
-				.uncheck();
-		}
-	}
-
-	// Publish product
-	await page.locator( '#publish' ).click();
-	await expect( page.locator( '.updated.notice' ) ).toBeVisible();
 }
 
 /**

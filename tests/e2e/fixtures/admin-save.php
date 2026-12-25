@@ -34,6 +34,7 @@ if ( 'create' === $fixture_action ) {
 		'products'  => array(),
 		'resources' => array(),
 		'persons'   => array(),
+		'children'  => array(),
 	);
 	add_option( $fixture_key, $journal, '', false );
 	try {
@@ -105,9 +106,24 @@ if ( 'create' === $fixture_action ) {
 			) as $key => $value ) {
 				update_post_meta( $person, $key, $value );
 			}
+			// A record of another type that belongs to the same product.
+			$child = wp_insert_post(
+				array(
+					'post_type'   => 'bookable_resource',
+					'post_status' => 'publish',
+					'post_parent' => $product->get_id(),
+					'post_title'  => 'Original child ' . $fixture_label,
+				)
+			);
+			if ( ! $child ) {
+				throw new RuntimeException( 'Owned admin-save child record could not be created.' );
+			}
+			$journal['posts'][] = $child;
+			update_option( $fixture_key, $journal );
 			$journal['products'][ $fixture_label ]  = $product->get_id();
 			$journal['resources'][ $fixture_label ] = $resource_id;
 			$journal['persons'][ $fixture_label ]   = $person;
+			$journal['children'][ $fixture_label ]  = $child;
 			update_post_meta( $product->get_id(), 'merchant_product', 'preserve' );
 			update_post_meta( $resource_id, 'merchant_resource', 'preserve' );
 			update_option( $fixture_key, $journal );
