@@ -481,6 +481,127 @@ class Accommodation_Rates_Test extends WP_UnitTestCase {
 		$this->assertSame( 150.0, $this->night_cost( $saved, $night ) );
 	}
 
+	/**
+	 * The product form also posts the hidden Bookings fields, which still hold the stored values.
+	 *
+	 * @dataProvider general_settings
+	 */
+	public function test_saving_the_general_panel_through_woocommerce_admin_save( $stored, $general, $bookings, $expected ) {
+		$product = accommodation_test_room( $stored );
+		$post_id = $product->get_id();
+		$form    = $this->rates_form( $product, ( (int) gmdate( 'Y' ) + 1 ) . '-12-01', 0 );
+		ob_start();
+		include dirname( __DIR__, 2 ) . '/includes/admin/views/html-accommodation-booking-data.php';
+		$html = ob_get_clean();
+		foreach ( array_keys( $general ) as $field ) {
+			$this->assertStringContainsString( 'name="' . $field . '"', $html );
+		}
+
+		require_once WC_ABSPATH . 'includes/admin/class-wc-admin-meta-boxes.php';
+		// WooCommerce saves the product form once per request. An earlier test used that run, and its hooks went when that test ended.
+		Closure::bind(
+			static function () {
+				self::$saved_meta_boxes = false;
+			},
+			null,
+			'WC_Admin_Meta_Boxes'
+		)();
+		new WC_Admin_Meta_Boxes();
+		new WC_Bookings_Admin();
+		$previous_user = get_current_user_id();
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Preserve the test process's request data.
+		$previous_post = $_POST;
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$_POST = $general + $form + $bookings + array(
+			'post_ID'                                => (string) $post_id,
+			'woocommerce_meta_nonce'                 => wp_create_nonce( 'woocommerce_save_data' ),
+			'_wc_booking_block_cost'                 => '0',
+			'_wc_booking_buffer_period'              => '0',
+			'_wc_booking_check_availability_against' => '',
+			'_wc_booking_cost'                       => '0',
+			'_wc_display_cost'                       => '',
+			'_wc_booking_duration_type'              => 'customer',
+			'_wc_booking_first_block_time'           => '',
+			'_wc_booking_max_date_unit'              => 'year',
+			'_wc_booking_max_date'                   => '10',
+			'_wc_booking_max_duration'               => '14',
+			'_wc_booking_max_persons_group'          => '1',
+			'_wc_booking_min_date_unit'              => 'day',
+			'_wc_booking_min_date'                   => '0',
+			'_wc_booking_min_duration'               => '1',
+			'_wc_booking_min_persons_group'          => '1',
+			'_wc_booking_qty'                        => '1',
+			'_wc_booking_resource_label'             => '',
+			'_wc_booking_resources_assignment'       => '',
+		);
+		try {
+			// phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment -- Exercise WooCommerce's nonce-protected product save.
+			do_action( 'save_post', $post_id, get_post( $post_id ), true );
+		} finally {
+			$_POST = $previous_post;
+			wp_set_current_user( $previous_user );
+		}
+
+		$saved = new WC_Product_Accommodation_Booking( $post_id );
+		$this->assertSame(
+			$expected,
+			array(
+				$saved->get_calendar_display_mode( 'edit' ),
+				$saved->get_requires_confirmation( 'edit' ),
+				$saved->get_user_can_cancel( 'edit' ),
+				$saved->get_cancel_limit( 'edit' ),
+				$saved->get_cancel_limit_unit( 'edit' ),
+			)
+		);
+	}
+
+	/** Stored product settings, the General panel fields, the hidden Bookings fields, and the settings after the save. */
+	public function general_settings() {
+		$on  = array(
+			'_wc_booking_calendar_display_mode' => 'always_visible',
+			'_wc_booking_requires_confirmation' => 'yes',
+			'_wc_booking_user_can_cancel'       => 'yes',
+			'_wc_booking_cancel_limit'          => '3',
+			'_wc_booking_cancel_limit_unit'     => 'day',
+		);
+		$off = array(
+			'_wc_booking_calendar_display_mode' => '',
+			'_wc_booking_cancel_limit'          => '1',
+			'_wc_booking_cancel_limit_unit'     => 'month',
+		);
+
+		return array(
+			'switched on'  => array(
+				array(),
+				array(
+					'_wc_accommodation_booking_calendar_display_mode' => 'always_visible',
+					'_wc_accommodation_booking_requires_confirmation' => 'yes',
+					'_wc_accommodation_booking_user_can_cancel' => 'yes',
+					'_wc_accommodation_booking_cancel_limit' => '3',
+					'_wc_accommodation_booking_cancel_limit_unit' => 'day',
+				),
+				$off,
+				array( 'always_visible', true, true, 3, 'day' ),
+			),
+			'switched off' => array(
+				array(
+					'calendar_display_mode' => 'always_visible',
+					'requires_confirmation' => true,
+					'user_can_cancel'       => true,
+					'cancel_limit'          => 3,
+					'cancel_limit_unit'     => 'day',
+				),
+				array(
+					'_wc_accommodation_booking_calendar_display_mode' => '',
+					'_wc_accommodation_booking_cancel_limit' => '1',
+					'_wc_accommodation_booking_cancel_limit_unit' => 'month',
+				),
+				$on,
+				array( '', false, false, 1, 'month' ),
+			),
+		);
+	}
+
 	public function test_saving_the_room_panel_keeps_availability_rules_and_restricted_days() {
 		$night   = ( (int) gmdate( 'Y' ) + 1 ) . '-12-01';
 		$weekday = gmdate( 'w', strtotime( $night ) );
