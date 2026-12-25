@@ -7,7 +7,7 @@ if ( ! defined( 'ABSPATH' ) )
  * the `woocommerce_bookings_settings_page` filter.
  *
  * @class   WC_Accommodation_Booking_Admin_Product_Settings
- * @version 1.3.15
+ * @version x.x.x
  */
 class WC_Accommodation_Booking_Admin_Product_Settings extends WC_Settings_API {
 	/**
@@ -140,6 +140,7 @@ class WC_Accommodation_Booking_Admin_Product_Settings extends WC_Settings_API {
 	public function init_form_fields() {
 		global $wp_locale;
 
+		// Keep the defaults equal to the times WC_Product_Accommodation_Booking::get_store_check_time() uses.
 		$this->form_fields = array(
 			'check_in' => array(
 				'title'   => __( 'Check-in time', 'woocommerce-accommodation-bookings' ),
@@ -150,7 +151,7 @@ class WC_Accommodation_Booking_Admin_Product_Settings extends WC_Settings_API {
 			'check_out' => array(
 				'title'   => __( 'Check-out time', 'woocommerce-accommodation-bookings' ),
 				'desc'    => __( 'Check-out time for reservations.', 'woocommerce-accommodation-bookings' ),
-				'default' => '12:00',
+				'default' => '14:00',
 				'type'    => 'accommodation_time',
 			),
 		);
@@ -223,7 +224,8 @@ class WC_Accommodation_Booking_Admin_Product_Settings extends WC_Settings_API {
 		$field_key    = $this->get_field_key( $key );
 		$type         = $value['type'];
 		$option_value = get_option( $this->plugin_id . $this->id . '_settings' );
-		$option_value = isset( $option_value[ $key ] ) ? $option_value[ $key ] : '';
+		// A time that was never saved shows its default: an empty field looks like midnight and is saved as "no time".
+		$option_value = isset( $option_value[ $key ] ) ? $option_value[ $key ] : $this->get_field_default( $value );
 		ob_start();
 
 		?><tr valign="top">

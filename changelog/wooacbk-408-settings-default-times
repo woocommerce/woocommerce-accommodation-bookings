@@ -1,0 +1,4 @@
+Significance: patch
+Type: fix
+
+Show the default check-in and check-out times (2:00 PM) in the Accommodation settings of stores that never saved them, so that saving the screen no longer removes them. If guests don't see one of your times, set it again in Bookings > Settings > Accommodation.
