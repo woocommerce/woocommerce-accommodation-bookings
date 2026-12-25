@@ -58,14 +58,16 @@ function fields( form ) {
 		'person_name[0]': "Adult O'Brien",
 		'person_description[0]': 'Saved description',
 		'person_menu_order[0]': '2',
+		// Bookings saves these amounts first, as posted. This plugin saves them
+		// without the trailing zero, which shows whose value is stored.
 		'person_cost[0]': '4.50',
-		'person_block_cost[0]': '2.35',
+		'person_block_cost[0]': '2.350',
 		'person_min[0]': '2',
 		'person_max[0]': '5',
 		'resource_id[0]': String( owned.resources.target ),
 		'resource_menu_order[0]': '-3',
-		'resource_cost[0]': '5.55',
-		'resource_block_cost[0]': '2.25',
+		'resource_cost[0]': '5.550',
+		'resource_block_cost[0]': '2.250',
 	};
 }
 
