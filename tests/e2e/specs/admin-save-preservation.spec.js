@@ -126,3 +126,38 @@ test( 'A manager allowed to edit the product cannot change a denied person recor
 	const before = fixture( 'snapshot', owned.key );
 	await expectRejectedPersonBatch( page, form, before );
 } );
+
+test( 'Valid guest type and resource costs are saved from the product form', async ( {
+	page,
+} ) => {
+	await login( page, 'shop_manager' );
+	const response = await page.request.post( '/wp-admin/post.php', {
+		form: fields( await submission( page ) ),
+		maxRedirects: 0,
+	} );
+	expect( response.status() ).toBe( 302 );
+	const after = fixture( 'snapshot', owned.key );
+	expect( after[ owned.persons.target ] ).toEqual( {
+		title: "Adult O'Brien",
+		excerpt: 'Saved description',
+		parent: owned.products.target,
+		menuOrder: 2,
+		meta: {
+			block_cost: [ '2.35' ],
+			cost: [ '4.5' ],
+			max: [ '5' ],
+			merchant_person: [ 'preserve' ],
+			min: [ '2' ],
+		},
+	} );
+	const product = after[ owned.products.target ];
+	expect( product.meta._resource_base_costs ).toEqual( [
+		{ [ owned.resources.target ]: '5.55' },
+	] );
+	expect( product.meta._resource_block_costs ).toEqual( [
+		{ [ owned.resources.target ]: '2.25' },
+	] );
+	expect( product.relationships ).toEqual( {
+		[ owned.resources.target ]: 3,
+	} );
+} );

@@ -40,7 +40,7 @@ pnpm run test:e2e:regression --grep 'independent customers'
 The command runs two specs and skips the suite's global setup, which saves the administrator and customer logins the other specs use.
 
 - `persistence.spec.js`: stays that cross the year end and the Europe/Berlin spring clock change, in classic and block checkout, and two customers in separate sessions who compete for one room. It seeds its fixtures before each test; `pnpm run test:e2e:regression:seed` runs the same seed by hand.
-- `admin-save-preservation.spec.js`: submits the real product form as a shop manager and checks that one invalid person record rejects the whole person batch.
+- `admin-save-preservation.spec.js`: submits the real product form as a shop manager and checks that one invalid person record rejects the whole person batch, and that a valid form saves the guest type and the resource costs.
 
 The fixtures reset only the records they own. They block external HTTP requests and capture email at `pre_wp_mail`, so no live service is used.
 
