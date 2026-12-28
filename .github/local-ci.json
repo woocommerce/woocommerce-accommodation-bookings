@@ -19,6 +19,14 @@
       "attributes": { "phpVersion": "/phpVersion" }
     }
   },
+  "docker": {
+    "build": {"context": "tools/local-ci", "args": {"PHP_VERSION": "8.4"}},
+    "setup": ["chown", "--from=0", "local-ci:local-ci", "/work", "/home/local-ci"],
+    "images": {
+      "php74": {"build": {"context": "tools/local-ci", "args": {"PHP_VERSION": "7.4"}}},
+      "php85": {"build": {"context": "tools/local-ci", "args": {"PHP_VERSION": "8.5"}}}
+    }
+  },
   "eligible": [
     {
       "type": "spelling",
@@ -44,6 +52,46 @@
       "type": "js",
       "sampleRate": 10,
       "prepare": {"steps": [["bash", "bin/extension-tooling.sh", "local-ci-prepare", "js"]]},
+      "run": ["bash", "bin/extension-tooling.sh", "local-ci-run", "{command}"]
+    },
+    {
+      "id": "php-isolated-74",
+      "type": "php-isolated",
+      "image": "php74",
+      "match": {"phpVersion": "7.4"},
+      "sampleRate": 10,
+      "prepare": {"steps": [["bash", "bin/extension-tooling.sh", "local-ci-prepare", "php-isolated", "7.4"]]},
+      "run": ["bash", "bin/extension-tooling.sh", "local-ci-run", "{command}"]
+    },
+    {
+      "type": "phpstan",
+      "match": {"phpVersion": "8.4"},
+      "sampleRate": 10,
+      "prepare": {"steps": [["bash", "bin/extension-tooling.sh", "local-ci-prepare", "phpstan", "8.4"]]},
+      "run": ["bash", "bin/extension-tooling.sh", "local-ci-run", "{command}"]
+    },
+    {
+      "type": "qit-package",
+      "sampleRate": 10,
+      "prepare": {"steps": [["bash", "bin/extension-tooling.sh", "local-ci-prepare", "qit-package"]]},
+      "run": ["bash", "bin/extension-tooling.sh", "local-ci-run", "{command}"]
+    },
+    {
+      "id": "phpunit-74",
+      "type": "phpunit",
+      "image": "php74",
+      "match": {"phpVersion": "7.4"},
+      "sampleRate": 10,
+      "prepare": {"steps": [["bash", "bin/extension-tooling.sh", "local-ci-prepare", "phpunit", "7.4"]]},
+      "run": ["bash", "bin/extension-tooling.sh", "local-ci-run", "{command}"]
+    },
+    {
+      "id": "phpunit-85",
+      "type": "phpunit",
+      "image": "php85",
+      "match": {"phpVersion": "8.5"},
+      "sampleRate": 10,
+      "prepare": {"steps": [["bash", "bin/extension-tooling.sh", "local-ci-prepare", "phpunit", "8.5"]]},
       "run": ["bash", "bin/extension-tooling.sh", "local-ci-run", "{command}"]
     }
   ]

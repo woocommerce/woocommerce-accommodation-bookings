@@ -10,3 +10,7 @@ Automattic = "Automattic"
 _wc_booking_resouce_label = "_wc_booking_resouce_label"
 # public API: hook name fired by WooCommerce Bookings (`calculte`).
 wc_bookings_pre_calculte_booking_cost = "wc_bookings_pre_calculte_booking_cost"
+
+[type.docker.extend-words]
+# GnuPG uses this record name for a key fingerprint.
+fpr = "fpr"
