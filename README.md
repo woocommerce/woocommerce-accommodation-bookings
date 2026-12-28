@@ -54,6 +54,8 @@ Run `gh local-ci plan` to preview checks for committed changes against `trunk`. 
 
 GitHub Actions runs checks without a matching receipt and repeats 10% of eligible passing jobs to compare results. Workflow changes run entirely in Actions.
 
+Run `gh local-ci plan --docker --skip php-lint` to preview the PHPUnit matrix for committed changes. Use `gh local-ci run --docker --skip php-lint` to build the PHP images locally and run the eligible checks. PHP coding standards need full Git history, so run them natively or leave them to Actions. QIT package checks also work natively.
+
 ## Releasing
 
 Two GitHub Actions workflows run on `trunk`. Work on `trunk` continues during a release.
