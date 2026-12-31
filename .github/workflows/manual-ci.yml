@@ -68,7 +68,7 @@ jobs:
           contents: read
           actions: write
           id-token: write
-        uses: woocommerce/.github/.github/workflows/plugin-test-runner-private-deps.yml@7fbabb7f808038dcb005f71391cc0cc4e91a4bfd
+        uses: woocommerce/.github/.github/workflows/plugin-test-runner-private-deps.yml@d8d742dc790d2b40e03c8f6d182ce4b8e9ef8f3b
         with:
           wp-version: ${{ inputs.wp-version }}
           wc-version: ${{ inputs.wc-version }}
