@@ -13,7 +13,7 @@ jobs:
     # The versions in the plugin files, PHP lint and JavaScript lint on the release branch.
     smoke:
         name: Smoke test
-        uses: woocommerce/.github/.github/workflows/plugin-release-smoke-test.yml@7fbabb7f808038dcb005f71391cc0cc4e91a4bfd # shared @ 2026-12-16
+        uses: woocommerce/.github/.github/workflows/plugin-release-smoke-test.yml@d8d742dc790d2b40e03c8f6d182ce4b8e9ef8f3b # shared @ 2026-12-16
         with:
           slack-channel: '#team-somewherewarm-releases'
         secrets:
